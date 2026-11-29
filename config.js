@@ -75,3 +75,15 @@ window.LIONS_CONFIG = {
   // How often to refresh while any Lions game is live (milliseconds).
   liveRefreshMs: 60000
 };
+
+// Dev site (lions-dev / settlers-dev on Cloudflare Pages, and *.pages.dev previews).
+// Reads fouls from the homelab dev scraper and turns off push alerts, so test builds
+// never touch the prod scraper or alert real families. Prod (GitHub Pages) is unaffected.
+(function () {
+  var h = location.hostname;
+  if (!/-dev\.adamforb\.es$|\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return;
+  var c = window.LIONS_CONFIG;
+  c.env = 'dev';
+  c.foulsBase = 'https://devfouls.adamforb.es';
+  c.pushBase = '';
+})();

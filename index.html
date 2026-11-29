@@ -44,9 +44,29 @@
     <span>Times are Adelaide time. Data from <a id="source-link" href="#" target="_blank" rel="noopener">BasketballConnect</a>.</span>
   </footer>
 
-  <script src="config.js?v=11"></script>
+  <script src="config.js?v=12"></script>
   <script src="app.js?v=44"></script>
   <!-- Cloudflare Web Analytics (page views, no cookies) -->
-  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "205b4c071c1e4039b740d38dc178d50a"}'></script>
+  <script>
+    // Visitor counter on prod only; the dev site gets a DEV badge instead.
+    (function () {
+      var dev = /-dev\.adamforb\.es$|\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+      if (dev) {
+        document.addEventListener('DOMContentLoaded', function () {
+          document.title = 'DEV ' + document.title;
+          var b = document.createElement('div');
+          b.textContent = 'DEV';
+          b.setAttribute('style', 'position:fixed;left:8px;bottom:8px;z-index:9999;background:#e8590c;color:#fff;font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;padding:5px 7px;border-radius:6px;pointer-events:none;opacity:.9');
+          document.body.appendChild(b);
+        });
+        return;
+      }
+      var s = document.createElement('script');
+      s.defer = true;
+      s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+      s.setAttribute('data-cf-beacon', '{"token": "205b4c071c1e4039b740d38dc178d50a"}');
+      document.head.appendChild(s);
+    })();
+  </script>
 </body>
 </html>
