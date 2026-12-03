@@ -1354,7 +1354,8 @@
     x.fillStyle = '#fff'; x.font = '800 88px ' + D; x.textBaseline = 'alphabetic'; x.fillText('GAME DAY', 160, 108);
     x.textAlign = 'right';
     x.fillStyle = C.hi; x.font = '700 34px ' + B; x.fillText((fWeek.format(g.start) + ' · ' + (v.home ? 'Home' : 'Away')).toUpperCase(), W - 40, 70);
-    x.fillStyle = C.sub; fit(String(g.round || '').toUpperCase(), '600', 28, 18, B, 420); x.fillText(String(g.round || '').toUpperCase(), W - 40, 114);
+    const rd = /^game$/i.test(g.round || '') ? '' : String(g.round || '').toUpperCase(); // carnival pool games are all called "Game"
+    x.fillStyle = C.sub; fit(rd, '600', 28, 18, B, 420); x.fillText(rd, W - 40, 114);
     x.textAlign = 'left';
     // Teams
     const us = remindName(r.t), them = v.them.short, vs = '  vs  ';
