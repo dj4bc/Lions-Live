@@ -1322,6 +1322,11 @@
   const fWeek = { format: (d) => fDay.format(d).replace(',', '') };
   const remindName = (t) => [groupName(t), t.short].filter(Boolean).join(' ');
   function remindLink(r) { return shareUrl('#/game/' + r.g.id); }
+  // A short, readable maps link by venue name ("maps.google.com/?q=State+Basketball+Centre+Wayville"), for chat messages.
+  function shortMapsUrl(g) {
+    const words = String(g.venue || '').replace(/[()]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    return words.length ? 'https://maps.google.com/?q=' + words.map(encodeURIComponent).join('+') : mapsUrl(g);
+  }
   function remindCaption(r, p, note) {
     const g = r.g, v = r.v;
     const lines = ['🏀 ' + remindName(r.t) + ' ' + (v.home ? 'v ' : 'away to ') + v.them.short,
@@ -1329,7 +1334,7 @@
       '📍 ' + [g.venue, g.court].filter(Boolean).join(' · ')];
     if (note) lines.push('', note);
     if (p.dir || p.live) lines.push('');
-    if (p.dir) lines.push('🗺 Directions: ' + mapsUrl(g));
+    if (p.dir) lines.push('🗺 Directions: ' + shortMapsUrl(g));
     if (p.live) lines.push('📲 Live scores: ' + remindLink(r));
     return lines.join('\n');
   }
