@@ -408,7 +408,9 @@
 
   const groupName = (t) => (t.age + ' ' + t.sex).trim();
   const ageNum = (a) => (a === 'Senior' ? 90 : a === 'Reserves' ? 91 : parseInt(String(a).replace(/\D/g, ''), 10) || 0);
-  const teamSort = (a, b) => ageNum(a.age) - ageNum(b.age) || a.gender.localeCompare(b.gender) || a.short.localeCompare(b.short, undefined, { numeric: true });
+  // A team with no number in its name (plain "Lions") goes after the numbered ones: at carnivals it is usually a lower team.
+  const unnumbered = (t) => /\d/.test(t.short) ? 0 : 1;
+  const teamSort = (a, b) => ageNum(a.age) - ageNum(b.age) || a.gender.localeCompare(b.gender) || unnumbered(a) - unnumbered(b) || a.short.localeCompare(b.short, undefined, { numeric: true });
 
   const BADGE_TEXT = { W: 'W', L: 'L', D: 'D', CD: 'CD', NR: 'N/R', BYE: 'BYE', LIVE: 'LIVE', UF: 'TBC' };
   const BADGE_LABEL = { W: 'Win', L: 'Loss', D: 'Draw', CD: 'Club derby', NR: 'No result', BYE: 'Bye', LIVE: 'Live', UF: 'Unfinalised: waiting on the final result' };
@@ -706,7 +708,8 @@
 
     html += '<section><h2 class="section-title">Player stats · ' + (isSeason(EVENT) ? 'season' : 'carnival') + '</h2><div class="card stats-card" data-team-stats="' + id + '"><div class="loading small"><span class="spinner" aria-hidden="true"></span> Loading player stats…</div></div></section>';
 
-    const later = upcoming.filter((g) => g !== next);
+    // Fixtures lists every game still to play, the next one included, in date order.
+    const later = upcoming;
     if (later.length) html += '<section><h2 class="section-title">Fixtures</h2><div class="card">' + later.map((g) => gameRow(g, { teamId: id, link: false, showRound: true, showDate: true, showDivision: false })).join('') + '</div></section>';
     html += '<section data-finals="' + id + '" hidden></section>';
     return html + '</div></div>';
