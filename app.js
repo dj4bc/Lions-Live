@@ -1424,7 +1424,7 @@
       '<div class="rm-hd"><h2 id="rm-t">Game reminder</h2><span>' + esc(remindName(t)) + ' · ' + esc(fWeek.format(g.start) + ' ' + time(g.start)) + '</span><button type="button" class="ev-x" data-rm-close aria-label="Close">✕</button></div>' +
       '<div class="rm-preview"><img alt="Game day ticket preview"><div class="loading small"><span class="spinner" aria-hidden="true"></span></div></div>' +
       '<div class="rm-label">Arrive early</div><div class="rm-chips">' + chips + '</div>' +
-      '<label class="rm-label" for="rm-note">Note to team (optional)</label><textarea id="rm-note" class="rm-note" rows="2" maxlength="300" placeholder="e.g. Kylie can\'t score this week, can someone swap?"></textarea>' +
+      '<label class="rm-label" for="rm-note">Note to team (optional)</label><textarea id="rm-note" class="rm-note" rows="2" maxlength="300" placeholder="e.g. Smith family to score this week"></textarea>' +
       tg('dir', 'Include directions link') + tg('live', 'Include live scores link and QR') +
       '<button type="button" class="rm-send" data-remind-send disabled>' + MEGAPHONE + 'Send to team chat</button>' +
       '<p class="rm-hint">' + (canShareSheet() ? 'Pick Messenger, WhatsApp or Messages. The message is copied too, in case the chat drops it.' : 'Saves the image and copies the message, ready to paste into your team chat.') + '</p></div>';
