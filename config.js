@@ -31,6 +31,46 @@ window.LIONS_CONFIG = {
     }
   ],
   clubMatch: 'Central Districts Lions',
+  // Tournaments and carnivals, one entry each. The season above is always listed too, and a
+  // switcher in the header picks which one the site shows. It opens on: a live event, else a
+  // tournament on today, else the season (a tournament starting within a week gets a card on Game day).
+  // To add one: open its BasketballConnect fixture page and copy the link into sourceUrl. `id` is the
+  // number in the "round/matches?competitionId=" request (or ask Claude). `start` and `end` are the
+  // first and last day (Adelaide time). Team names at carnivals are typed in by each club, so they
+  // vary ("CDBC 12.1B", "CD Lions U12B Div 4"): list our teams by id in teamIds, and give each a short
+  // name in teamNames (age and boys/girls come from the division).
+  events: [
+    {
+      slug: 'woodville-xmas-2026', name: 'Woodville St Clair Christmas Carnival', short: 'Christmas Carnival',
+      start: '2026-12-10', end: '2026-12-13', gameMins: 45, // two 18-minute halves
+      id: 3041,
+      sourceUrl: 'https://registration.basketballconnect.com/livescoreSeasonFixture?organisationKey=aa2ceaef-6586-4b24-b518-53e7ea4c9fba&yearId=9&competitionUniqueKey=1edec02b-b204-4442-9b58-564f13c92098&divisionId=All',
+      teamNames: {
+        166009: 'Lions 1',        // U10 Boys B/2 · Central Districts Lions U10B1
+        166073: 'Lions 2',        // U10 Boys D/4 · Central District Lions 2
+        166080: 'Lions 1',        // U10 Girls A/1 · U10G Central Districts Lions 1
+        166086: 'Lions 2',        // U10 Girls C/3 · Central Districts Lions U10G Team 2
+        166107: 'Lions 1',        // U12 Boys B/2 · CDBC 12.1B
+        165924: 'Lions 2',        // U12 Boys C/3 · Central District Lions 2
+        165935: 'Lions Div 3',    // U12 Boys F/6 · CD Lions U12 Div3
+        165986: 'Lions',          // U12 Boys G/7 · U12 Boys Lions (check: name has no club)
+        166112: 'Lions Div 4',    // U12 Boys H/8 · CD Lions U12B Div 4
+        165866: 'Lions',          // U12 Girls A/1 · Central Districts Lions - U12G
+        165917: 'Lions 3',        // U14 Boys C/3 · U14B Central Districts Lions 3
+        165953: 'Lions 4',        // U14 Boys F/6 · Central Districts Lions U14Boys -4
+        166014: 'Lions 5',        // U14 Boys G/7 · Lions 5 (check: name has no club)
+        166024: 'Lions 2',        // U14 Girls A/1 · U14 Girls Central District Basketball Club 2
+        166046: 'Lions 1',        // U16 Boys A/1 · CDBC Lions 16.1 Boys
+        165991: 'Lions (Andy)',   // U16 Boys B/2 · CDBC-16 Boys- Andy
+        165992: 'Lions 3',        // U16 Boys B/2 · U16B Central Districts Lions 3
+        165907: 'Lions (Daryl)',  // U16 Boys F/6 · Centrals U16B - Daryl
+        166068: 'Lions 2',        // U16 Girls A/1 · CDBC LIONS 16.2 GIRLS
+        166027: 'Lions 3',        // U18 Boys B/2 · CDBC Lions U18B3
+        166032: 'Lions'           // U21 Men A/1 · CDBC U21M
+      }
+      // Not ours: Punjab Lions (U16 Boys, U18 Boys, U21 Men) are a different club.
+    }
+  ],
   // Game changes shown on Game day until each game's start time. BasketballConnect already
   // flags postponed games, so those show by themselves; venue moves are not flagged, so list
   // them here. id = the BasketballConnect match id. type: 'moved', 'postponed', 'cancelled' or 'forfeit'.
