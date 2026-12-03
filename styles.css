@@ -132,7 +132,7 @@ a.row:hover { background: #F8FAFD; color: inherit; }
 .columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px 18px; align-items: start; }
 
 /* Team page */
-.team-hero { background: var(--blue); color: #fff; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.team-hero { position: relative; background: var(--blue); color: #fff; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 .team-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
 .team-hero-name { flex: 1 1 170px; min-width: 0; }
 .team-hero img { width: 60px; height: 69px; }
@@ -146,12 +146,21 @@ a.row:hover { background: #F8FAFD; color: inherit; }
 .team-hero-top:has(.hero-btns) .team-hero-name { flex: 1; min-width: 0; }
 .hero-btns .star { margin-left: 0; justify-content: center; }
 .hero-btns > * { width: 100%; box-sizing: border-box; }
+/* Small phones: the buttons move under the team name, side by side (they wrap to two rows on the narrowest) */
+@media (max-width: 480px) {
+  .team-hero-top:has(.hero-btns) { flex-wrap: wrap; }
+  .hero-btns { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; margin-left: 0; }
+  .hero-btns > * { flex: 1 1 auto; width: auto; }
+}
 .coach-btn { height: 44px; padding: 0 14px; border-radius: 10px; background: var(--red); border: 1px solid var(--red); color: #fff; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
 .coach-btn:hover { background: #A0141D; color: #fff; }
 .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .hero-stat { background: var(--navy); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .hero-stat span { font-size: 12px; color: var(--head-sub); }
 .hero-stat b { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; white-space: nowrap; }
+/* Small phones: smaller numbers so scores like 220–195 stay inside their tile */
+@media (max-width: 400px) { .hero-stats { gap: 6px; } .hero-stat { padding: 9px 10px; } .hero-stat b { font-size: 23px; } }
+@media (max-width: 340px) { .hero-stat b { font-size: 20px; } }
 .team-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .next-card { background: var(--card); border: 2px solid var(--red); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .next-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -622,3 +631,27 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
 .cal.season { display: flex; align-items: center; justify-content: center; height: 46px; border: 0; background: var(--tint); }
 .cal.season img { width: 30px; height: auto; }
 .ev-next { margin-bottom: 4px; }
+
+/* Share: round icon in the team card corner, and Share game on the next-game card */
+.share-ic { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; padding: 0; margin: 0; line-height: 0; -webkit-appearance: none; appearance: none; }
+.share-ic svg { position: absolute; top: 50%; left: 50%; width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px; display: block; }
+.share-ic:hover { background: rgba(255,255,255,.24); }
+.share-ic:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.team-hero-top { padding-right: 46px; }
+@media (max-width: 480px) {
+  .team-hero-top { padding-right: 0; }
+  .team-hero-name { padding-right: 44px; }
+}
+.next-btns { display: flex; gap: 8px; }
+.next-btns > * { flex: 1 1 0; min-width: 0; }
+.share-game { gap: 6px; border: 0; cursor: pointer; font-family: inherit; white-space: nowrap; padding: 0 10px; }
+/* The team card stacks like a small phone whenever the card itself is narrow (e.g. the two-column desktop layout) */
+.team-hero { container-type: inline-size; }
+@container (max-width: 470px) {
+  .team-hero-top:has(.hero-btns) { flex-wrap: wrap; }
+  .hero-btns { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; margin-left: 0; }
+  .hero-btns > * { flex: 1 1 auto; width: auto; }
+  .team-hero-top { padding-right: 0; }
+  .team-hero-name { padding-right: 44px; }
+}
+
