@@ -562,3 +562,63 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
 .uf-note { font-size: 13px; font-weight: 600; color: #FFD45C; }
 .badge.UF { background: #F4B400; color: #1A1A1A; font-size: 10px; }
 .tag.uf { background: #F4B400; color: #1A1A1A; }
+
+/* ---------- event switcher (season / carnivals), same as Settlers Live ---------- */
+.event-switch { order: 2; flex: 1 1 100%; max-width: 560px; display: flex; align-items: center; gap: 12px; text-align: left; color: #fff; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 12px; padding: 8px 12px; margin-bottom: 4px; cursor: pointer; font: inherit; min-height: 44px; }
+.event-switch:hover { background: rgba(255, 255, 255, 0.18); }
+.event-switch[hidden] { display: none; }
+.main-nav { order: 3; }
+.es-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.es-k { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #F2A9AE; }
+.es-n { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.es-d { font-size: 12px; color: var(--head-sub); }
+.es-car { font-size: 18px; flex: none; }
+.es-dot { width: 8px; height: 8px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.6); animation: es-pulse 1.6s infinite; flex: none; display: inline-block; }
+@keyframes es-pulse { 70% { box-shadow: 0 0 0 6px rgba(229, 72, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); } }
+@media (prefers-reduced-motion: reduce) { .es-dot { animation: none; } }
+@media (min-width: 900px) { .event-switch { order: 1; flex: 0 1 380px; margin-bottom: 10px; } .brand { flex-grow: 0; } .main-nav { margin-left: auto; } }
+
+.ev-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; max-height: 85vh; overflow-y: auto; margin: 0 auto; background: #fff; border-radius: 20px 20px 0 0; padding: 10px 0 calc(18px + env(safe-area-inset-bottom)); z-index: 51; display: flex; flex-direction: column; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2); }
+.ev-sheet-hd { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 4px; }
+.ev-sheet-hd h2 { margin: 0; font-family: var(--display); font-size: 26px; text-transform: uppercase; color: var(--navy); }
+.ev-x { border: 0; background: var(--tint); color: var(--navy); width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+.ev-grp { padding: 12px 18px 4px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--red); }
+.ev-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line-soft); background: #fff; padding: 11px 18px; font: inherit; color: var(--ink); cursor: pointer; min-height: 56px; }
+.ev-row:hover { background: var(--line-soft); }
+.ev-row.sel { background: var(--tint); box-shadow: inset 4px 0 0 var(--red); }
+.ev-row.dim { opacity: 0.6; }
+.cal { width: 46px; flex: none; text-align: center; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fff; }
+.cal span { display: block; background: var(--blue); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 0; }
+.cal b { display: block; font-family: var(--display); font-size: 20px; color: var(--navy); line-height: 1.3; }
+.ev-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ev-name { font-weight: 700; }
+.ev-sub { font-size: 12px; color: var(--muted); }
+.ev-right { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--muted); text-align: right; flex: none; }
+.ev-right small { font-size: 11px; color: var(--muted-2); }
+.ev-rec { font-family: var(--display); font-size: 20px; color: var(--blue); line-height: 1; }
+.ev-live { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #B42318; }
+
+.ev-hero { background: var(--navy); color: #fff; border-radius: 14px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ev-k { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #F2A9AE; display: block; }
+.ev-hn { font-weight: 700; font-size: 17px; }
+.ev-hs { font-size: 13px; color: var(--head-sub); }
+.ev-count { text-align: center; flex: none; }
+.ev-count b { display: block; font-family: var(--display); font-size: 44px; line-height: 1; color: #fff; }
+.ev-count span { font-size: 11px; color: var(--head-sub); }
+.ev-done p { margin: 0 0 8px; color: var(--muted); }
+.ev-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; font: inherit; color: #fff; background: var(--navy); border: 0; border-radius: 14px; padding: 14px 16px; cursor: pointer; font-size: 20px; }
+.ev-next > span:first-child { display: flex; flex-direction: column; }
+.ev-nn { font-weight: 700; font-size: 16px; }
+.ev-ns { font-size: 13px; color: var(--head-sub); }
+.ev-also { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #FDECEC; border: 1px solid #F3C4C4; color: #7A1A14; border-radius: 12px; padding: 10px 14px; font-weight: 600; }
+.linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; cursor: pointer; }
+.ev-also .linkish { color: #7A1A14; font-weight: 700; }
+.ev-medals { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.ev-medal { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.ev-medal span:not(.medal) { color: var(--muted); font-size: 13px; }
+.medal { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+.medal.gold { background: #F9B129; color: #2E2200; box-shadow: inset 0 0 0 2px #D99400; }
+.medal.silver { background: #D5D8D6; color: #2B302D; box-shadow: inset 0 0 0 2px #A9AEAB; }
+.cal.season { display: flex; align-items: center; justify-content: center; height: 46px; border: 0; background: var(--tint); }
+.cal.season img { width: 30px; height: auto; }
+.ev-next { margin-bottom: 4px; }

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=32">
+  <link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
   <header class="site-header">
@@ -24,6 +24,7 @@
           <span class="brand-sub" id="season-label">Central Districts Basketball</span>
         </span>
       </a>
+      <button class="event-switch" id="event-switch" type="button" aria-haspopup="dialog" hidden></button>
       <nav class="main-nav" aria-label="Main">
         <a href="#/" data-nav="home">Game day</a>
         <a href="#/results" data-nav="results">Results</a>
@@ -44,8 +45,8 @@
     <span>Times are Adelaide time. Data from <a id="source-link" href="#" target="_blank" rel="noopener">BasketballConnect</a>.</span>
   </footer>
 
-  <script src="config.js?v=12"></script>
-  <script src="app.js?v=44"></script>
+  <script src="config.js?v=13"></script>
+  <script src="app.js?v=45"></script>
   <!-- Cloudflare Web Analytics (page views, no cookies) -->
   <script>
     // Visitor counter on prod only; the dev site gets a DEV badge instead.
