@@ -1294,9 +1294,9 @@
      link toggles. Send draws a small Game Day ticket (1200 × 630 PNG) on the phone and shares it with
      the note and links as the caption. The caption is copied too, because Messenger often drops the
      text when an image is shared, so a manager can paste it under the image. */
-  const REMIND_KEY = 'lions.remind';
+  const REMIND_KEY = 'lions.remind2'; // v2: directions off by default
   const REMIND_SHIELD = 'shield.png?v=2';
-  const remindPrefs = () => { try { return Object.assign({ arrive: 10, dir: true, live: true }, JSON.parse(localStorage.getItem(REMIND_KEY) || '{}')); } catch (e) { return { arrive: 10, dir: true, live: true }; } };
+  const remindPrefs = () => { try { return Object.assign({ arrive: 10, dir: false, live: true }, JSON.parse(localStorage.getItem(REMIND_KEY) || '{}')); } catch (e) { return { arrive: 10, dir: false, live: true }; } };
   const saveRemindPrefs = (p) => { try { localStorage.setItem(REMIND_KEY, JSON.stringify(p)); } catch (e) { /* fine */ } };
   const MEGAPHONE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>';
   function remindBtn(gid, id) {
