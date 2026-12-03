@@ -4,6 +4,8 @@
 // "round/matches?competitionId=" request.
 window.LIONS_CONFIG = {
   seasonLabel: '2026/27 Season',
+  // Welcome card for first-time visitors (top of Game day). Both lines are optional.
+  welcome: { title: 'Welcome to Lions Den', intro: 'Every Central Districts Lions game, score and venue in one place.' },
   apiBase: 'https://api-basketball.squadi.com',
   // Each competition: the numeric id used by the matches endpoint, a short label,
   // and every Lions team in it. Team names must contain clubMatch.
