@@ -10,8 +10,30 @@
   const TZ = CFG.timeZone;
   const STORE_MY_TEAM = 'lions.myTeam';
 
-  let DATA = null;        // { games, teams, rounds, fetchedAt }
+  let DATA = null;        // the chosen event's { games, teams, rounds, fetchedAt }
   let refreshTimer = null;
+
+  /* ---------- events ---------- */
+  // The site shows one event at a time: the season (every competition in CFG.competitions) or one
+  // tournament from CFG.events. A switcher in the header changes it (same as Settlers Live).
+  const mkEvent = (e, i) => ({
+    slug: e.slug || 'event-' + i,
+    kind: e.kind || 'tournament',
+    name: e.name || '',
+    short: e.short || e.name || '',
+    start: e.start || '', end: e.end || e.start || '',
+    comps: (e.comps || [e]).map((c) => {
+      const names = c.teamNames || {};
+      const ids = (c.teamIds && c.teamIds.length ? c.teamIds : Object.keys(names)).map(Number);
+      return { id: c.id, key: c.key || '', label: c.label || '', gameMins: c.gameMins || e.gameMins || 0, teamIds: ids, teamSet: e.kind === 'season' ? null : new Set(ids), teamNames: names, sourceUrl: c.sourceUrl || '' };
+    }),
+    data: null, error: null
+  });
+  const EVENTS = [mkEvent({ slug: 'season', kind: 'season', name: CFG.seasonLabel, short: CFG.seasonLabel, comps: CFG.competitions }, 0)]
+    .concat((CFG.events || []).map((e, i) => mkEvent(e, i + 1)));
+  const MULTI = EVENTS.length > 1;
+  let EVENT = null;
+  const isSeason = (ev) => !!ev && ev.kind === 'season';
   const ui = { age: 'All', sex: 'All', round: null };
 
   /* ---------- helpers ---------- */
@@ -39,14 +61,204 @@
   const whenShort = (d) => (dayKey(d) === todayKey() ? 'Today ' : fWeekday.format(d) + ' ') + time(d);
   const isLions = (name) => !!name && name.indexOf(CFG.clubMatch) !== -1;
 
-  function parseTeam(t) {
+  // Event dates are plain "YYYY-MM-DD" days in Adelaide time.
+  const ymd = (k) => new Date(k + 'T12:00:00Z');
+  const fUtc = (o) => new Intl.DateTimeFormat('en-AU', Object.assign({ timeZone: 'UTC' }, o));
+  const fMon = fUtc({ month: 'short' }), fDnum = fUtc({ day: 'numeric' }), fDow = fUtc({ weekday: 'short' }), fDayMon = fUtc({ day: 'numeric', month: 'short' });
+  function dateRange(ev) {
+    if (!ev.start) return '';
+    const a = ymd(ev.start), b = ymd(ev.end);
+    if (ev.start === ev.end) return fDow.format(a) + ' ' + fDayMon.format(a);
+    return fMon.format(a) === fMon.format(b) ? fDnum.format(a) + '–' + fDayMon.format(b) : fDayMon.format(a) + ' – ' + fDayMon.format(b);
+  }
+  const daysUntil = (ev) => Math.round((ymd(ev.start) - ymd(todayKey())) / 864e5);
+  const liveCount = (ev) => ev.data ? ev.data.games.filter((g) => g.status === 'live' && !g.unfinal).length : 0;
+  function eventState(ev) {
+    if (liveCount(ev)) return 'live';
+    const today = todayKey();
+    if (ev.start && today < ev.start) return 'upcoming';
+    if (ev.end && today > ev.end) return 'finished';
+    return 'on';
+  }
+  function eventRecord(ev) {
+    const r = { w: 0, l: 0 };
+    if (ev.data) ev.data.games.forEach((g) => {
+      if (g.status !== 'final' || g.bye || g.s1 == null || g.s2 == null) return;
+      if (g.t1.lions && !(g.t2 && g.t2.lions)) { if (g.s1 > g.s2) r.w++; else if (g.s1 < g.s2) r.l++; }
+      if (g.t2.lions && !(g.t1 && g.t1.lions)) { if (g.s2 > g.s1) r.w++; else if (g.s2 < g.s1) r.l++; }
+    });
+    return r;
+  }
+  // Grand final winners and runners-up among our teams at a tournament (a derby final gives one of each).
+  function eventMedals(ev) {
+    const m = { gold: [], silver: [] };
+    if (ev.data && !isSeason(ev)) ev.data.games.forEach((g) => {
+      if (g.round !== 'Grand Final' || g.status !== 'final' || g.bye || g.s1 == null || g.s2 == null || g.s1 === g.s2) return;
+      const [win, lose] = g.s1 > g.s2 ? [g.t1, g.t2] : [g.t2, g.t1];
+      if (win.lions) m.gold.push(win);
+      if (lose.lions) m.silver.push(lose);
+    });
+    return m;
+  }
+  const inDays = (n) => n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days';
+  function nextEvent() { return EVENTS.filter((e) => eventState(e) === 'upcoming').sort((a, b) => a.start.localeCompare(b.start))[0] || null; }
+  // Which event to open on: one picked in the link, a live one, a tournament on today, else the season.
+  function pickEvent() {
+    const want = new URLSearchParams(location.search).get('e');
+    const byLink = EVENTS.find((e) => e.slug === want);
+    if (byLink) return byLink;
+    const live = EVENTS.filter((e) => eventState(e) === 'live').sort((a, b) => liveCount(b) - liveCount(a) || (isSeason(a) ? 1 : 0) - (isSeason(b) ? 1 : 0));
+    if (live.length) return live[0];
+    const on = EVENTS.find((e) => !isSeason(e) && eventState(e) === 'on' && e.data && e.data.games.length);
+    return on || EVENTS[0];
+  }
+  function setEvent(ev, fromUser) {
+    if (!ev) return;
+    if (ev !== EVENT) ui.round = null;
+    EVENT = ev;
+    DATA = ev.data;
+    if (fromUser) {
+      try { const u = new URL(location.href); if (isSeason(ev)) u.searchParams.delete('e'); else u.searchParams.set('e', ev.slug); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) { /* fine */ }
+    }
+    renderEventSwitch();
+  }
+  // A link to a team or game in another event switches to that event.
+  function eventForHash() {
+    const parts = (location.hash || '').replace(/^#/, '').split('/').filter(Boolean);
+    const id = parseInt(parts[1], 10);
+    const has = (ev) => ev.data && (parts[0] === 'team' ? ev.data.teams.has(id) : ev.data.games.some((g) => g.id === id));
+    if ((parts[0] !== 'team' && parts[0] !== 'game') || isNaN(id) || (EVENT && has(EVENT))) return;
+    const ev = EVENTS.find(has);
+    if (ev) setEvent(ev, false);
+  }
+  // A team from any event (for alerts and "my teams", which can mix the season and a carnival).
+  function findTeam(id) {
+    for (const ev of EVENTS) if (ev.data && ev.data.teams.has(id)) return ev.data.teams.get(id);
+    return null;
+  }
+  function renderEventSwitch() {
+    const sub = document.getElementById('season-label');
+    const src = document.getElementById('source-link');
+    if (src && EVENT && EVENT.comps[0].sourceUrl) src.href = EVENT.comps[0].sourceUrl;
+    if (sub) sub.textContent = MULTI ? 'Central Districts Basketball' : 'Central Districts Basketball · ' + CFG.seasonLabel;
+    const b = document.getElementById('event-switch');
+    if (!b || !MULTI || !EVENT) return;
+    const st = eventState(EVENT);
+    const note = isSeason(EVENT) ? EVENT.comps.map((c) => c.label).filter(Boolean).join(' · ')
+      : st === 'live' ? 'Live now' : st === 'on' ? 'On now' : st === 'upcoming' ? 'Starts ' + inDays(daysUntil(EVENT)) : 'Finished';
+    b.hidden = false;
+    b.innerHTML = '<span class="es-text"><span class="es-k">' + (st === 'live' ? '<span class="es-dot"></span>' : '') + (isSeason(EVENT) ? 'Showing' : 'Event') + '</span><span class="es-n">' + esc(EVENT.short) + '</span>' +
+      '<span class="es-d">' + esc([dateRange(EVENT), note].filter(Boolean).join(' · ')) + '</span></span><span class="es-car" aria-hidden="true">▾</span>';
+    b.setAttribute('aria-label', 'Showing: ' + EVENT.name + '. Change event');
+  }
+  function medalsHtml(m) {
+    if (!m.gold.length && !m.silver.length) return '';
+    const names = (list) => list.slice().sort(teamSort).map((t) => esc(groupName(t) + ' ' + t.short)).join(', ');
+    return '<div class="ev-medals">' +
+      (m.gold.length ? '<div class="ev-medal"><span class="medal gold" aria-hidden="true">' + m.gold.length + '</span><div><b>' + m.gold.length + ' gold</b> <span>' + names(m.gold) + '</span></div></div>' : '') +
+      (m.silver.length ? '<div class="ev-medal"><span class="medal silver" aria-hidden="true">' + m.silver.length + '</span><div><b>' + m.silver.length + ' silver</b> <span>' + names(m.silver) + '</span></div></div>' : '') +
+      '</div>';
+  }
+  function eventRow(ev) {
+    const st = eventState(ev);
+    const d = ev.start ? ymd(ev.start) : null;
+    const teams = ev.data ? ev.data.teams.size : 0;
+    const rec = eventRecord(ev);
+    const bits = [isSeason(ev) ? ev.comps.map((c) => c.label).filter(Boolean).join(' · ') : dateRange(ev)];
+    if (ev.error && !ev.data) bits.push('couldn\'t load');
+    else if (!teams) bits.push(st === 'finished' ? 'no Lions teams' : 'draw not out yet');
+    else bits.push(teams + (teams === 1 ? ' team' : ' teams'));
+    const golds = eventMedals(ev).gold.length;
+    if (golds) bits.push(golds + ' gold');
+    const right = st === 'live' ? '<span class="ev-live"><span class="es-dot"></span>Live</span>'
+      : st === 'upcoming' ? esc(inDays(daysUntil(ev)))
+      : (rec.w + rec.l) ? '<b class="ev-rec">' + rec.w + '–' + rec.l + '</b><small>W–L</small>' : '';
+    return '<button type="button" class="ev-row' + (ev === EVENT ? ' sel' : '') + (st === 'finished' && !teams ? ' dim' : '') + '" data-event="' + esc(ev.slug) + '"' + (ev === EVENT ? ' aria-current="true"' : '') + '>' +
+      (d ? '<span class="cal"><span>' + esc(fMon.format(d).toUpperCase()) + '</span><b>' + esc(fDnum.format(d)) + '</b></span>' : '<span class="cal season"><img src="shield.png?v=2" alt=""></span>') +
+      '<span class="ev-main"><span class="ev-name">' + esc(ev.name) + '</span><span class="ev-sub">' + esc(bits.filter(Boolean).join(' · ')) + '</span></span>' +
+      '<span class="ev-right">' + right + (ev === EVENT ? '<small>Showing</small>' : '') + '</span></button>';
+  }
+  function openEventSheet() {
+    closeEventSheet();
+    const groups = [
+      ['Season', EVENTS.filter(isSeason)],
+      ['On now', EVENTS.filter((e) => !isSeason(e) && ['live', 'on'].includes(eventState(e)))],
+      ['Coming up', EVENTS.filter((e) => eventState(e) === 'upcoming').sort((a, b) => a.start.localeCompare(b.start))],
+      ['Finished', EVENTS.filter((e) => !isSeason(e) && eventState(e) === 'finished').sort((a, b) => b.end.localeCompare(a.end))]
+    ].filter((g) => g[1].length);
+    const w = document.createElement('div');
+    w.className = 'ev-sheet-wrap';
+    w.innerHTML = '<div class="a2hs-sheet-bg" data-ev-close></div><div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-sheet-t"><span class="a2hs-grab" aria-hidden="true"></span>' +
+      '<div class="ev-sheet-hd"><h2 id="ev-sheet-t">Choose an event</h2><button type="button" class="ev-x" data-ev-close aria-label="Close">✕</button></div>' +
+      groups.map((g) => '<div class="ev-grp">' + g[0] + '</div>' + g[1].map(eventRow).join('')).join('') + '</div>';
+    document.body.appendChild(w);
+    const sel = w.querySelector('.ev-row.sel') || w.querySelector('.ev-row');
+    if (sel) sel.focus();
+  }
+  function closeEventSheet() { const w = document.querySelector('.ev-sheet-wrap'); if (w) { w.remove(); return true; } return false; }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#event-switch')) { openEventSheet(); return; }
+    if (e.target.closest('[data-ev-close]')) { closeEventSheet(); return; }
+    const r = e.target.closest('[data-event]');
+    if (!r) return;
+    const ev = EVENTS.find((x) => x.slug === r.dataset.event);
+    closeEventSheet();
+    if (!ev) return;
+    setEvent(ev, true);
+    const h = (location.hash || '#/').replace(/^#/, '').split('/').filter(Boolean)[0];
+    const keep = h === 'results' || h === 'game' ? '#/results' : h === 'teams' || h === 'team' ? '#/teams' : '#/';
+    if (location.hash !== keep && !(keep === '#/' && !location.hash)) location.hash = keep; else { route(); window.scrollTo(0, 0); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEventSheet(); });
+  // Game day cards for the event as a whole: other live events, a tournament coming up,
+  // a tournament's countdown or its finished summary.
+  function eventCards() {
+    if (!MULTI || !EVENT) return '';
+    const st = eventState(EVENT);
+    let html = '';
+    const others = EVENTS.filter((e) => e !== EVENT && eventState(e) === 'live');
+    if (others.length) html += '<div class="ev-also"><span class="es-dot"></span>Also live: ' + others.map((e) => '<button type="button" class="linkish" data-event="' + esc(e.slug) + '">' + esc(e.short) + '</button>').join(', ') + '</div>';
+    const teamsIn = (ev) => ev.data ? ev.data.teams.size : 0;
+    const nextCard = (ev, k) => '<button type="button" class="ev-next" data-event="' + esc(ev.slug) + '"><span><span class="ev-k">' + esc(k) + '</span><span class="ev-nn">' + esc(ev.name) + '</span><span class="ev-ns">' +
+      esc([dateRange(ev), teamsIn(ev) ? teamsIn(ev) + ' Lions teams' : ''].filter(Boolean).join(' · ')) + '</span></span><span aria-hidden="true">→</span></button>';
+    if (isSeason(EVENT)) {
+      // A tournament on now (with nothing live) or starting within a week gets a card on the season's Game day.
+      EVENTS.filter((e) => !isSeason(e) && eventState(e) === 'on' && teamsIn(e)).forEach((e) => { html += nextCard(e, 'On now · tap to see it'); });
+      const next = nextEvent();
+      if (next && daysUntil(next) <= 7) html += nextCard(next, 'Coming up · ' + inDays(daysUntil(next)));
+    } else if (st === 'upcoming') {
+      const n = daysUntil(EVENT), teams = teamsIn(EVENT);
+      html += '<div class="ev-hero"><div><div class="ev-k">' + (n <= 1 ? 'Starts ' + inDays(n) : 'Next event') + '</div><div class="ev-hn">' + esc(EVENT.name) + '</div>' +
+        '<div class="ev-hs">' + esc(dateRange(EVENT)) + (teams ? ' · ' + teams + (teams === 1 ? ' Lions team' : ' Lions teams') : ' · draw not out yet') + '</div></div>' +
+        (n > 1 ? '<div class="ev-count"><b>' + n + '</b><span>days</span></div>' : '') + '</div>';
+    } else if (st === 'finished') {
+      const r = eventRecord(EVENT);
+      html += '<div class="notice ev-done"><h2>' + esc(EVENT.short) + ' finished ' + esc(fDow.format(ymd(EVENT.end)) + ' ' + fDayMon.format(ymd(EVENT.end))) + '</h2>' +
+        ((r.w + r.l) ? '<p>Lions teams won ' + r.w + ' and lost ' + r.l + '.</p>' : '') + medalsHtml(eventMedals(EVENT)) + '<a href="#/results">See the results</a> · <a href="#/teams">Teams and player stats</a></div>';
+      html += '<button type="button" class="ev-next" data-event="season"><span><span class="ev-k">Back to the season</span><span class="ev-nn">' + esc(EVENTS[0].name) + '</span></span><span aria-hidden="true">→</span></button>';
+    }
+    return html;
+  }
+
+  // Season names look like "U16B Central Districts Lions 4". At carnivals each club types its own
+  // ("CDBC 12.1B", "Southern Tigers U14B - James' Sixers"), so there our teams come from the
+  // event's teamIds and names, and age and boys/girls come from the division ("U12 Boys B/2").
+  function parseTeam(t, comp, divName) {
     if (!t || !t.name || /^bye$/i.test(t.name.trim())) return null;
-    const nm = t.name.trim();
+    let nm = t.name.trim().replace(/\s+/g, ' ');
     // "U16B ..." juniors, "U21M ..." / "U23W ..." YDL, "SM ..." / "SW ..." seniors and "RM ..." / "RW ..." reserves.
-    const m = nm.match(/^(U\d+|S|R)([BGMW])\s+(.*)$/);
-    const rest = (m ? m[3] : nm).trim();
-    const lions = isLions(t.name);
+    let m = nm.match(/^(U\d+|S|R)([BGMW])\s+(.*)$/);
+    let rest = (m ? m[3] : nm).trim();
+    if (comp && comp.teamSet) {
+      // Tidy other clubs' carnival names: drop the age token, keep the club and team ("Southern Tigers James' Sixers").
+      const tok = nm.match(/(?:^|\s)(U\d+)\s?([BGMW])(?:oys|irls|ens?)?(?=[\s-]|$)/i);
+      if (tok && !m) rest = (nm.slice(0, tok.index) + ' ' + nm.slice(tok.index + tok[0].length)).replace(/\s+-\s+|^\s*-\s*|\s*-\s*$/g, ' ').replace(/\s+/g, ' ').trim() || nm;
+      const d = String(divName || '').match(/^(U\d+)\s*(Boys|Girls|Men|Women|M|W)\b/i);
+      if (d) m = [null, d[1].toUpperCase(), ({ boys: 'B', girls: 'G', men: 'M', women: 'W', m: 'M', w: 'W' })[d[2].toLowerCase()]];
+    }
+    const lions = comp && comp.teamSet ? comp.teamSet.has(t.id) : isLions(t.name);
     const num = lions ? (rest.match(/(\d+)\s*$/) || [])[1] : null;
+    const given = lions && comp && comp.teamNames ? comp.teamNames[t.id] : '';
     return {
       id: t.id,
       name: nm,
@@ -55,7 +267,7 @@
       sex: m ? { B: 'Boys', G: 'Girls', M: 'Men', W: 'Women' }[m[2]] : '',
       gender: m ? (/[BM]/.test(m[2]) ? 'Boys' : 'Girls') : '', // filter key: male or female
       club: rest,
-      short: lions ? 'Lions' + (num ? ' ' + num : '') : rest,
+      short: given || (lions ? 'Lions' + (num ? ' ' + num : '') : rest),
       logo: lions ? 'shield.png?v=2' : (/^https:\/\//.test(t.logoUrl || '') ? t.logoUrl : ''),
       lions
     };
@@ -73,7 +285,26 @@
     if (!name) return '';
     const parts = name.split('|').map((s) => s.trim()).filter(Boolean);
     if (parts.length > 1 && /^(U\d+|Senior)\b/.test(parts[0])) parts.shift();
-    return parts.filter((p) => !/^grading season$/i.test(p)).map((p) => p.replace(/^Division /, 'Div ')).join(' · ');
+    return parts.filter((p) => !/^grading season$/i.test(p)).map((p) => {
+      // Carnival divisions: "U12 Boys B/2" -> "Div B/2" (the age group is shown separately).
+      const q = p.replace(/^U\d+\s*(Boys|Girls|Men|Women|M|W)\s+/i, '').replace(/^Division /, 'Div ');
+      return /^[A-Z]?\/?\d+$/.test(q) && q !== p ? 'Div ' + q : q;
+    }).join(' · ');
+  }
+
+  // Tournament rounds: BasketballConnect calls every pool game "Game", so pool games are grouped by
+  // day ("Thu 10 Dec"). Finals are all "Finals"; the stage is in the finals alias: "GF1", or "1-1" /
+  // "1-2" for semis and "2-1" for the grand final in divisions that play semis first.
+  const STAGE_RANK = { 'Quarter Final': 1, 'Crossover': 2, 'Semi Final': 3, 'Preliminary Final': 4, 'Grand Final': 5 };
+  function tournamentRound(name, m) {
+    const n = String(name || '').trim(), a = String(m.finalsAlias || '').trim().toUpperCase();
+    if (/^GF/.test(a) || /grand/i.test(n)) return 'Grand Final';
+    if (/^PF/.test(a) || /prelim/i.test(n)) return 'Preliminary Final';
+    if (/^SF/.test(a) || /semi/i.test(n)) return 'Semi Final';
+    if (/^QF/.test(a) || /quarter/i.test(n)) return 'Quarter Final';
+    if (m.isFinals || /final/i.test(n)) { const st = (a.match(/^(\d+)-\d+$/) || [])[1]; return st === '1' ? 'Semi Final' : 'Grand Final'; }
+    if (/^round\s*\d+/i.test(n)) return n;
+    return fDay.format(new Date(m.startTime));
   }
 
   // Manual game changes from config.js (venue moves are not flagged by BasketballConnect).
@@ -83,7 +314,8 @@
     const games = [];
     sets.forEach(({ comp, json }) => (json.rounds || []).forEach((rd) => {
       (rd.matches || []).forEach((m) => {
-        const t1 = parseTeam(m.team1), t2 = parseTeam(m.team2);
+        const divName = (rd.division && rd.division.name) || '';
+        const t1 = parseTeam(m.team1, comp, divName), t2 = parseTeam(m.team2, comp, divName);
         [t1, t2].forEach((t) => { if (t) t.comp = comp; });
         if (!((t1 && t1.lions) || (t2 && t2.lions))) return;
         const st = (m.matchStatus || '').toUpperCase();
@@ -92,7 +324,7 @@
         const off = /POSTPONED|CANCEL|ABANDON/.test(st) || ch.type === 'postponed' || ch.type === 'cancelled' || ch.type === 'forfeit';
         games.push({
           id: m.id,
-          round: rd.name || ('Round ' + ((rd.sequence || 0) + 1)),
+          round: comp.teamSet ? tournamentRound(rd.name, m) : rd.name || ('Round ' + ((rd.sequence || 0) + 1)),
           roundSeq: rd.sequence != null ? rd.sequence : 0,
           division: (rd.division && rd.division.name) || '',
           divisionShort: [comp.label === 'Juniors' ? '' : comp.label, shortDivision(rd.division && rd.division.name)].filter(Boolean).join(' · '),
@@ -131,12 +363,26 @@
     }));
 
     const roundMap = new Map();
-    games.forEach((g) => { if (!roundMap.has(g.roundSeq)) roundMap.set(g.roundSeq, { seq: g.roundSeq, name: g.round, games: [] }); roundMap.get(g.roundSeq).games.push(g); });
-    const rounds = Array.from(roundMap.values()).sort((a, b) => a.seq - b.seq);
+    const tour = sets.length && sets[0].comp.teamSet;
+    if (tour) {
+      // A tournament: pool games by day, then finals by stage (semis before the grand final).
+      games.forEach((g) => { if (!roundMap.has(g.round)) roundMap.set(g.round, { name: g.round, games: [] }); roundMap.get(g.round).games.push(g); });
+    } else {
+      games.forEach((g) => { if (!roundMap.has(g.roundSeq)) roundMap.set(g.roundSeq, { seq: g.roundSeq, name: g.round, games: [] }); roundMap.get(g.roundSeq).games.push(g); });
+    }
+    const rounds = Array.from(roundMap.values());
     rounds.forEach((r) => {
       r.first = r.games[0].start; r.last = r.games[r.games.length - 1].start;
       r.finals = r.games.filter((g) => g.status === 'final').length;
+      r.tab = r.name.replace(/^Round\s*/i, 'R');
+      if (tour) {
+        const fin = r.games.some((g) => g.finals);
+        r.order = (fin ? 1e15 + (STAGE_RANK[r.name] || 0) * 1e13 : 0) + r.first.getTime();
+        r.tab = fin ? (r.name === 'Grand Final' ? 'GF' : r.name === 'Semi Final' ? 'SF' : r.name) : fWeekday.format(r.first);
+      }
     });
+    if (tour) { rounds.sort((a, b) => a.order - b.order); rounds.forEach((r, i) => { r.seq = i; }); }
+    else rounds.sort((a, b) => a.seq - b.seq);
     return { games, teams, rounds, fetchedAt: new Date() };
   }
 
@@ -253,6 +499,7 @@
       }).join('') + '</div></section>';
     }
 
+    html = eventCards() + html;
     html += '<div class="page-head"><div><div class="eyebrow">' + esc(fLongDay.format(new Date())) + '</div><h1 class="page-title">Game day</h1>' +
       '<div class="page-sub">' + (live.length ? live.length + ' live · ' : '') + playing.length + (playing.length === 1 ? ' Lions game' : ' Lions games') + ' in the next week</div></div></div>' + filterChips(ages);
 
@@ -330,9 +577,9 @@
     const ages = Array.from(new Set(DATA.games.map((g) => view(g).us.age))).sort((a, b) => ageNum(a) - ageNum(b));
 
     const range = fDay.format(round.first) === fDay.format(round.last) ? fDay.format(round.first) : fDay.format(round.first) + ' – ' + fDay.format(round.last);
-    let html = '<div class="page-head"><div><div class="eyebrow">' + (round.finals === round.games.length ? 'Completed round' : round.finals ? 'In progress' : 'Upcoming round') + '</div>' +
-      '<h1 class="page-title">' + esc(round.name) + '</h1><div class="page-sub">' + esc(range) + ' · ' + round.games.length + ' Lions games</div></div>' +
-      '<div class="tabs" role="group" aria-label="Choose round">' + rounds.map((r) => '<button class="tab' + (r.finals ? '' : ' future') + '" type="button" data-round="' + r.seq + '" aria-pressed="' + (r.seq === seq) + '"' + (r.finals ? '' : ' title="Not played yet"') + '>' + esc(r.name.replace(/^Round\s*/i, 'R')) + '</button>').join('') + '</div></div>';
+    let html = '<div class="page-head"><div><div class="eyebrow">' + (isSeason(EVENT) ? (round.finals === round.games.length ? 'Completed round' : round.finals ? 'In progress' : 'Upcoming round') : esc(EVENT.short) + ' · ' + (round.finals === round.games.length ? 'Completed' : round.finals ? 'In progress' : 'Upcoming')) + '</div>' +
+      '<h1 class="page-title">' + esc(isSeason(EVENT) || round.games.some((g) => g.finals) ? round.name : fLongDay.format(round.first)) + '</h1><div class="page-sub">' + esc(range) + ' · ' + round.games.length + ' Lions games</div></div>' +
+      '<div class="tabs" role="group" aria-label="Choose round">' + rounds.map((r) => '<button class="tab' + (r.finals ? '' : ' future') + '" type="button" data-round="' + r.seq + '" aria-pressed="' + (r.seq === seq) + '"' + (r.finals ? '' : ' title="Not played yet"') + '>' + esc(r.tab) + '</button>').join('') + '</div></div>';
 
     html += '<section class="stats" aria-label="Round summary">' +
       '<div class="stat win"><span class="stat-label">Wins</span><span class="stat-value">' + count('W') + '</span></div>' +
@@ -357,6 +604,13 @@
         list.map((g) => gameRow(g)).join('') + '</article>';
     });
     return html + '</section>';
+  }
+
+  // Round tile on a team's results: "RD 5" in the season; at a tournament the day ("THU 10"), or SF / GF.
+  function rdTile(g) {
+    if (!g.comp.teamSet) return '<div class="rd"><span>RD</span><b>' + esc(g.round.replace(/\D/g, '') || '–') + '</b></div>';
+    if (g.finals) return '<div class="rd"><span>FINAL</span><b>' + esc(g.round === 'Grand Final' ? 'GF' : g.round === 'Semi Final' ? 'SF' : 'F') + '</b></div>';
+    return '<div class="rd"><span>' + esc(fWeekday.format(g.start).toUpperCase()) + '</span><b>' + esc(fmt({ day: 'numeric' }).format(g.start)) + '</b></div>';
   }
 
   function teamRecord(id) {
@@ -384,7 +638,7 @@
     const groups = new Map();
     teams.forEach((t) => { const k = groupName(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
     const mine = myTeamIds();
-    let html = '<div class="page-head"><div><div class="eyebrow">' + esc(CFG.seasonLabel) + '</div><h1 class="page-title">Teams</h1><div class="page-sub">' + allTeams.length + ' Lions teams. Tap a team, then star it to pin it to Game day.</div></div></div>' + filterChips(ages) + (teams.length ? '' : '<div class="notice">No teams match these filters.</div>') + '<section class="grid">';
+    let html = '<div class="page-head"><div><div class="eyebrow">' + esc(EVENT.short) + '</div><h1 class="page-title">Teams</h1><div class="page-sub">' + allTeams.length + ' Lions teams. Tap a team, then star it to pin it to Game day.</div></div></div>' + filterChips(ages) + (teams.length ? '' : '<div class="notice">No teams match these filters.</div>') + '<section class="grid">';
     groups.forEach((list, name) => {
       html += '<article class="card"><div class="card-head"><h2>' + esc(name) + '</h2><span class="meta">' + list.length + ' teams</span></div>' +
         list.map((t) => {
@@ -444,13 +698,13 @@
         const res = v.res === 'CD' ? (v.su > v.sth ? 'W' : v.su < v.sth ? 'L' : 'D') : v.res;
         const margin = (v.su || 0) - (v.sth || 0);
         const tag = g.bye ? 'div' : 'a';
-        return '<' + tag + ' class="row"' + (g.bye ? '' : ' href="#/game/' + g.id + '"') + '><div class="rd"><span>RD</span><b>' + esc(g.round.replace(/\D/g, '') || '–') + '</b></div>' +
+        return '<' + tag + ' class="row"' + (g.bye ? '' : ' href="#/game/' + g.id + '"') + '>' + rdTile(g) + '' +
           '<div class="row-main"><span class="row-title">' + esc(opponentText(v)) + '</span><span class="row-sub">' + esc([fDay.format(g.start), g.venueShort].filter(Boolean).join(' · ')) + '</span></div>' +
           (g.bye ? badge('BYE') : '<div class="result-side"><span class="score">' + esc(v.su) + '–' + esc(v.sth) + '</span><span class="margin ' + res + '">' +
             ({ W: 'WIN +' + margin, L: 'LOSS ' + margin, D: 'DRAW', NR: 'NO RESULT' }[res] || '') + '</span></div>') + '</' + tag + '>';
       }).join('') : '<div class="empty">No results yet.</div>') + '</div></section>';
 
-    html += '<section><h2 class="section-title">Player stats · season</h2><div class="card stats-card" data-team-stats="' + id + '"><div class="loading small"><span class="spinner" aria-hidden="true"></span> Loading player stats…</div></div></section>';
+    html += '<section><h2 class="section-title">Player stats · ' + (isSeason(EVENT) ? 'season' : 'carnival') + '</h2><div class="card stats-card" data-team-stats="' + id + '"><div class="loading small"><span class="spinner" aria-hidden="true"></span> Loading player stats…</div></div></section>';
 
     const later = upcoming.filter((g) => g !== next);
     if (later.length) html += '<section><h2 class="section-title">Fixtures</h2><div class="card">' + later.map((g) => gameRow(g, { teamId: id, link: false, showRound: true, showDate: true, showDivision: false })).join('') + '</div></section>';
@@ -677,7 +931,7 @@
     if (slot) { slot.hidden = !fx; slot.innerHTML = fx ? '<h2 class="section-title">Finals</h2><div class="card ladder-card finals-card">' + finalsHtml(fx, id) + '</div>' : ''; }
     el.innerHTML = '<table class="ladder"><thead><tr><th class="ld-pos">#</th><th class="ld-team">Team</th><th>P</th><th>W</th><th>L</th>' + (hasD ? '<th>D</th>' : '') + '<th>%</th><th class="ld-pts">Pts</th></tr></thead><tbody>' +
       rows.map((r, i) => {
-        const cls = [r.id === id ? 'me' : isLions(r.name || '') ? 'club' : '', fx && fx.cut && i === fx.cut ? 'ld-cut' : ''].filter(Boolean).join(' ');
+        const cls = [r.id === id ? 'me' : isLions(r.name || '') || (g.comp.teamSet && g.comp.teamSet.has(r.id)) ? 'club' : '', fx && fx.cut && i === fx.cut ? 'ld-cut' : ''].filter(Boolean).join(' ');
         const f = form.get(r.id) || [];
         const seed = fx && i < fx.spots ? '<span class="ld-seed">' + fx.firstLabel + '</span>' : '';
         return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="ld-pos">' + (r.rk || i + 1) + '</td><td class="ld-team"><span class="ld-name">' + esc(r.name) + seed + '</span>' + (f.length ? '<span class="ld-form" aria-label="Last results">' + f.map(dot).join('') + '</span>' : '') + '</td>' +
@@ -759,6 +1013,13 @@
       return { seed: i >= 0 ? i + 1 : null, name: n, real: true };
     };
     const items = finals.map((g) => ({ g, stage: stageName(g), a: resolve(g.n1, g), b: resolve(g.n2, g) }));
+    // Carnival finals are all called "Finals" with aliases like "1-1", "1-2" (semis) and "2-1" (grand final).
+    const steps = items.map((x) => parseInt((/^(\d+)-\d+$/.exec(x.g.alias) || [])[1], 10)).filter((n) => !isNaN(n));
+    const top = steps.length ? Math.max(...steps) : 0;
+    items.forEach((x) => {
+      const n = parseInt((/^(\d+)-\d+$/.exec(x.g.alias) || [])[1], 10);
+      if (!isNaN(n) && /^finals?$/i.test(x.stage)) x.stage = n === top ? 'Grand final' : n === top - 1 ? 'Semi final' : 'Final';
+    });
     // Teams in the first finals stage = finals spots, which puts the cut line on the ladder.
     const firstStage = items[0].stage;
     const firstSeeds = new Set();
@@ -913,7 +1174,7 @@
   const setBellIds = (ids) => store.set(STORE_ALERTS, ids.length ? ids.join(',') : null);
   const alertsOn = () => bellIds().length > 0 && pushReady();
   function alertTeams() {
-    return bellIds().filter((id) => DATA.teams.has(id)).map((id) => { const t = DATA.teams.get(id); return { id, label: groupName(t) + ' ' + t.short }; });
+    return bellIds().filter((id) => findTeam(id)).map((id) => { const t = findTeam(id); return { id, label: groupName(t) + ' ' + t.short }; });
   }
   function b64ToBytes(s) {
     const pad = '='.repeat((4 - (s.length % 4)) % 4);
@@ -962,7 +1223,7 @@
     clearTimeout(toast.t); toast.t = setTimeout(() => el.remove(), 4000);
   }
   async function toggleBell(id) {
-    const t = DATA.teams.get(id); const name = t ? groupName(t) + ' ' + t.short : 'this team';
+    const t = findTeam(id); const name = t ? groupName(t) + ' ' + t.short : 'this team';
     const ids = bellIds(); const turnOn = !(alertsOn() && ids.includes(id));
     if (turnOn) {
       const firstTime = !alertsOn();
@@ -1004,7 +1265,8 @@
   // Team stat tracker on the Hoops Live portal. Coaches unlock it with their team's PIN.
   // The next game (opponent, date, match id) goes along so the coach doesn't have to type it.
   function trackerLink(t, v, g) {
-    if (!CFG.trackerBase || !CFG.trackerClub || !t.lions) return '';
+    // Not at carnivals: the tracker's team list is the season's teams.
+    if (!CFG.trackerBase || !CFG.trackerClub || !t.lions || (t.comp && t.comp.teamSet)) return '';
     const team = groupName(t) + ' ' + t.short;
     const q = '?' + new URLSearchParams(Object.assign(v && g ? { opp: v.them.short || v.them.name || '', d: dayKey(g.start), m: String(g.id), r: g.round || '' } : {}, { back: location.href })).toString();
     return '<a class="coach-btn" href="' + CFG.trackerBase.replace(/\/$/, '') + '/track/#/t/' + encodeURIComponent(CFG.trackerClub) + '/' + encodeURIComponent(team) + q + '" aria-label="Coach: team stat tracker">' + toolsIcon + 'Coach</a>';
@@ -1528,7 +1790,13 @@
   const HYDRATED = '[data-tick], [data-lw], [data-fouls], [data-plays], [data-flow], [data-worm], [data-game-stats], [data-ladder], [data-finals], [data-team-stats]';
   const hydKey = (el) => ['tick', 'lw', 'fouls', 'plays', 'flow', 'worm', 'gameStats', 'ladder', 'finals', 'teamStats'].map((a) => el.dataset[a] != null ? a + el.dataset[a] : '').join('');
   function route() {
-    if (!DATA) return;
+    if (!EVENT) return;
+    eventForHash();
+    if (!DATA) {
+      app.innerHTML = '<div class="notice"><h2>Couldn\'t load ' + esc(EVENT.short) + '</h2><p>BasketballConnect didn\'t respond' + (EVENT.error ? ' (' + esc(EVENT.error.message) + ')' : '') + '. Try again in a minute, or <button type="button" class="linkish" id="ev-pick">pick another event</button>.</p></div>';
+      const b = document.getElementById('ev-pick'); if (b) b.onclick = openEventSheet;
+      return;
+    }
     const h = (location.hash || '#/').replace(/^#/, '');
     const parts = h.split('/').filter(Boolean);
     let html, nav = 'home';
@@ -1600,56 +1868,70 @@
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 
   /* ---------- data ---------- */
-  function dataUrl(comp, i) {
+  function dataUrl(comp) {
     const mock = new URLSearchParams(location.search).get('mock');
-    if (mock && /^[\w.-]+\.json$/.test(mock)) return i === 0 ? mock : mock.replace(/\.json$/, '-' + comp.id + '.json');
+    if (mock && /^[\w.-]+\.json$/.test(mock)) return comp.id === EVENTS[0].comps[0].id ? mock : mock.replace(/\.json$/, '-' + comp.id + '.json');
     return CFG.apiBase + '/livescores/round/matches?competitionId=' + comp.id +
       '&divisionId=&teamIds=[' + comp.teamIds.join(',') + ']&ignoreStatuses=[1]';
   }
-  // Every competition loads in parallel. One that fails is skipped, unless they all fail.
-  async function fetchAll() {
-    const results = await Promise.allSettled(CFG.competitions.map(async (comp, i) => {
-      const res = await fetch(dataUrl(comp, i), { cache: 'no-store' });
+  // An event's competitions load in parallel. One that fails is skipped, unless they all fail.
+  async function fetchEvent(ev) {
+    const results = await Promise.allSettled(ev.comps.map(async (comp) => {
+      const res = await fetch(dataUrl(comp), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return { comp, json: await res.json() };
     }));
     const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
     if (!ok.length) throw results[0].reason;
-    return ok;
+    return normalise(ok);
   }
+  // Refreshes reload the event on screen, the season, and any event on around today; the rest load once.
+  const nearToday = (ev) => {
+    if (!ev.start) return true;
+    const t = ymd(todayKey()).getTime();
+    return t >= ymd(ev.start).getTime() - 864e5 && t <= ymd(ev.end).getTime() + 864e5;
+  };
 
   async function load(silent) {
-    try {
-      // Unfinalised games are left out, so no siren plays when one is finally ended hours later.
-      const wasLive = new Set(DATA ? DATA.games.filter((g) => g.status === 'live' && !g.unfinal).map((g) => g.id) : []);
-      DATA = normalise(await fetchAll());
-      DATA.games.forEach((g) => { if (wasLive.has(g.id) && g.status === 'final' && !justFinal.has(g.id)) { justFinal.set(g.id, Date.now()); sirenQueue.add(g.id); } });
+    const first = !EVENTS.some((e) => e.data);
+    const targets = first ? EVENTS : EVENTS.filter((e) => e === EVENT || nearToday(e) || liveCount(e));
+    // Unfinalised games are left out, so no siren plays when one is finally ended hours later.
+    const wasLive = new Set();
+    EVENTS.forEach((e) => { if (e.data) e.data.games.forEach((g) => { if (g.status === 'live' && !g.unfinal) wasLive.add(g.id); }); });
+    await Promise.all(targets.map(async (ev) => {
+      try { ev.data = await fetchEvent(ev); ev.error = null; } catch (err) { ev.error = err; }
+    }));
+    if (!EVENTS.some((e) => e.data)) {
+      const err = targets[0].error || new Error('no data');
+      app.innerHTML = '<div class="notice"><h2>Couldn\'t load the latest games</h2><p>BasketballConnect didn\'t respond (' + esc(err.message) + '). Try again in a minute, or check the <a href="' + esc(EVENTS[0].comps[0].sourceUrl) + '" target="_blank" rel="noopener">official fixture</a>.</p><button class="chip" type="button" onclick="location.reload()">Try again</button></div>';
+    } else {
+      setEvent(first ? pickEvent() : EVENT, false);
+      eventForHash();
+      targets.forEach((ev) => { if (ev.data) ev.data.games.forEach((g) => { if (wasLive.has(g.id) && g.status === 'final' && !justFinal.has(g.id)) { justFinal.set(g.id, Date.now()); sirenQueue.add(g.id); } }); });
       // Opened by tapping a full-time alert: play the siren for that game once, as if you had watched it finish.
-      if (fromAlert) {
+      if (fromAlert && DATA) {
         fromAlert = false;
         const m = (location.hash || '').match(/^#\/game\/(\d+)/);
         const g = m && DATA.games.find((x) => x.id === parseInt(m[1], 10));
         if (g && g.status === 'final' && Date.now() - g.start.getTime() < 5 * 3600e3) { justFinal.set(g.id, Date.now()); sirenQueue.add(g.id); }
         try { const u = new URL(location.href); u.searchParams.delete('from'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) { /* fine */ }
       }
-      document.getElementById('updated').textContent = 'Updated ' + time(DATA.fetchedAt);
+      const at = (DATA || EVENTS.find((e) => e.data).data).fetchedAt;
+      document.getElementById('updated').textContent = 'Updated ' + time(at);
       const y = window.scrollY;
       route();
       if (silent) window.scrollTo(0, y);
-    } catch (err) {
-      if (!DATA) {
-        app.innerHTML = '<div class="notice"><h2>Couldn\'t load the latest games</h2><p>BasketballConnect didn\'t respond (' + esc(err.message) + '). Try again in a minute, or check the <a href="' + esc(CFG.competitions[0].sourceUrl) + '" target="_blank" rel="noopener">official fixture</a>.</p><button class="chip" type="button" onclick="location.reload()">Try again</button></div>';
-      }
     }
     clearTimeout(refreshTimer);
-    const anyLive = DATA && DATA.games.some((g) => g.status === 'live' && !g.unfinal);
-    const soon = DATA && DATA.games.some((g) => g.status === 'upcoming' && !g.postponed && Math.abs(g.start - Date.now()) < 3600e3);
+    const games = [].concat(...EVENTS.filter((e) => e.data).map((e) => e.data.games));
+    const anyLive = games.some((g) => g.status === 'live' && !g.unfinal);
+    const soon = games.some((g) => g.status === 'upcoming' && !g.postponed && Math.abs(g.start - Date.now()) < 3600e3);
     refreshTimer = setTimeout(() => { if (!document.hidden) load(true); else refreshTimer = null; }, anyLive || soon ? CFG.liveRefreshMs : 10 * 60e3);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !refreshTimer) load(true); });
 
-  document.getElementById('season-label').textContent = 'Central Districts Basketball · ' + CFG.seasonLabel;
-  document.getElementById('source-link').href = CFG.competitions[0].sourceUrl;
+  EVENT = EVENTS[0];
+  renderEventSwitch();
   renderSponsorFrame();
   load(false);
 })();
