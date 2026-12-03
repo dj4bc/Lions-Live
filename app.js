@@ -408,7 +408,9 @@
 
   const groupName = (t) => (t.age + ' ' + t.sex).trim();
   const ageNum = (a) => (a === 'Senior' ? 90 : a === 'Reserves' ? 91 : parseInt(String(a).replace(/\D/g, ''), 10) || 0);
-  const teamSort = (a, b) => ageNum(a.age) - ageNum(b.age) || a.gender.localeCompare(b.gender) || a.short.localeCompare(b.short, undefined, { numeric: true });
+  // A team with no number in its name (plain "Lions") goes after the numbered ones: at carnivals it is usually a lower team.
+  const unnumbered = (t) => /\d/.test(t.short) ? 0 : 1;
+  const teamSort = (a, b) => ageNum(a.age) - ageNum(b.age) || a.gender.localeCompare(b.gender) || unnumbered(a) - unnumbered(b) || a.short.localeCompare(b.short, undefined, { numeric: true });
 
   const BADGE_TEXT = { W: 'W', L: 'L', D: 'D', CD: 'CD', NR: 'N/R', BYE: 'BYE', LIVE: 'LIVE', UF: 'TBC' };
   const BADGE_LABEL = { W: 'Win', L: 'Loss', D: 'Draw', CD: 'Club derby', NR: 'No result', BYE: 'Bye', LIVE: 'Live', UF: 'Unfinalised: waiting on the final result' };
