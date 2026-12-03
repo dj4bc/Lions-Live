@@ -1248,12 +1248,8 @@
   function teamShare(id) {
     const t = DATA.teams.get(id); if (!t) return null;
     const name = [groupName(t), t.short].filter(Boolean).join(' ');
-    const tg = teamGames(id);
-    const live = tg.find((g) => g.status === 'live' && !g.unfinal);
-    const next = live || tg.find((g) => g.status === 'upcoming' && !g.postponed);
-    let text = name + ' on Lions Den';
-    if (live && !live.bye) { const v = view(live, id); text += '\nLive now: ' + (v.su ?? 0) + '–' + (v.sth ?? 0) + ' v ' + v.them.short; }
-    else if (next) text += '\nNext game: ' + gameLine(next, id);
+    const live = teamGames(id).find((g) => g.status === 'live' && !g.unfinal);
+    const text = 'Check out ' + name + ' on Lions Den! ' + (live ? 'They\'re playing right now. Follow the live score, plus results, ladder and player stats.' : 'Follow their results, ladder, player stats and live scores.');
     return { title: name + ' · Lions Den', text, url: shareUrl('#/team/' + id), name };
   }
   function gameShare(gid, id) {
