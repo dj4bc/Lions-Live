@@ -336,12 +336,43 @@ table.sortable thead th[aria-sort="ascending"]::after { content: " \25B4"; }
 .sp-logo.dark { background: #111; border-color: #111; }
 .sp-logo img { max-width: 90%; max-height: 80%; object-fit: contain; }
 .sp-strip { background: #fff; border-bottom: 1px solid var(--line); }
-.sp-strip .wrap { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.sp-strip .wrap { display: flex; align-items: center; justify-content: center; gap: 12px 20px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.sp-strip-item { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sp-strip-item[hidden] { display: none; }
 .sp-strip .sp-logo { width: 150px; height: 38px; }
+.sp-strip-logos { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sp-strip .naming .sp-logo { border: 0; }
+.sp-strip .naming.multi .sp-logo { width: 110px; }
+.sp-strip .naming .sp-logo img { max-width: 100%; max-height: 100%; }
+/* Phones: only when the strip holds more than one sponsor; a lone presented-by sponsor keeps its original look */
+@media (max-width: 560px) {
+  .sp-strip.multi .wrap { gap: 8px; }
+  .sp-strip.multi .sp-strip-item { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; font-size: 10px; letter-spacing: 0.5px; text-align: center; }
+  .sp-strip.multi .sp-logo { width: 100%; max-width: 140px; height: 32px; }
+  .sp-strip.multi .sp-strip-item + .sp-strip-item { border-left: 1px solid var(--line); }
+  .sp-strip.multi .sp-strip-logos { width: 100%; justify-content: center; gap: 8px; }
+  .sp-strip.multi .naming.multi .sp-logo { width: auto; flex: 1 1 0; max-width: 110px; }
+  /* Two naming partners plus the Game day sponsor: naming row on top, presented-by row underneath */
+  .sp-strip.multi .wrap:has(.naming.multi):has(.presenting:not([hidden])) { flex-direction: column; gap: 6px; }
+  .sp-strip.multi .wrap:has(.naming.multi):has(.presenting:not([hidden])) .sp-strip-item { width: 100%; flex: none; }
+  .sp-strip.multi .wrap:has(.naming.multi) .presenting { flex-direction: row; justify-content: center; gap: 12px; border-left: 0; border-top: 1px solid var(--line); padding-top: 6px; }
+  .sp-strip.multi .wrap:has(.naming.multi) .presenting .sp-logo { width: 130px; flex: none; }
+  .sp-strip.multi .wrap:has(.naming.multi) .presenting .sp-strip-logos { width: auto; }
+}
+.sp-naming { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 8px; }
+.sp-naming span { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--red); }
+.sp-major-grid { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sp-major-grid .sp-logo { height: 72px; }
+.sp-major-grid .sp-logo img { max-width: 82%; max-height: 70%; }
+.sp-naming-logos { display: grid; gap: 8px; width: 100%; }
+.sp-wall-grid .sp-logo.naming { width: 100%; height: 84px; border-width: 2px; }
+.sp-wall-grid .sp-logo.naming img { max-height: 70%; }
+.sp-tier { grid-column: 1 / -1; margin: 12px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--red); text-align: center; }
+.sp-wall-grid .sp-logo.naming img { max-width: 60%; }
 .sp-wall { border-top: 1px solid var(--line); padding: 20px 0 8px; margin-top: 8px; }
 .sp-wall h2 { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); text-align: center; }
 .sp-wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 720px; margin: 0 auto; }
-.sp-wall-grid .sp-logo { height: 56px; }
+.sp-wall-grid .sp-logo { height: 68px; }
 .sp-wall-grid .sp-logo.major { grid-column: 1 / -1; height: 76px; }
 .sp-slot { display: flex; align-items: center; justify-content: center; height: 56px; border: 1.5px dashed var(--line); border-radius: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted-2); text-align: center; }
 .sp-card { position: relative; display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -703,3 +734,56 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
 .rm-send { height: 50px; border: 0; border-radius: 12px; background: var(--red); color: var(--accent-ink, #fff); font: 700 16px var(--body, inherit); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
 .rm-send:disabled { opacity: .55; cursor: default; }
 .rm-hint { margin: 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+@media (min-width: 600px) { .sp-wall-grid > .sp-logo:not(.major), .sp-wall-grid > .sp-slot { height: 84px; } }
+.sp-logo.fill img { max-width: 96%; max-height: 96%; }
+
+/* ---------- Christmas lights header (events with lights: 'snow') ---------- */
+/* Christmas lights for the header. CSS only: bulbs animate opacity (and snow animates transform),
+   both run on the compositor, so no layout or paint work per frame.
+   Turned on by app.js (.xl-on + .xl-snow on .site-header) while an event with lights: 'snow' in config.js is selected. */
+
+.site-header.xl-on { position: relative; }
+.site-header.xl-on .header-row { position: relative; z-index: 1; padding-top: 24px; }
+.xl { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+
+/* The string: a scalloped wire along the top edge, one bulb hanging from each dip (every 36px). */
+.xl-wire { position: absolute; left: 0; right: 0; top: 0; height: 22px; display: flex; justify-content: flex-start;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='14'%3E%3Cpath d='M0 2 Q18 13 36 2' fill='none' stroke='%230A1C40' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x 0 0 / 36px 14px; }
+.xl-wire i { flex: none; width: 36px; height: 22px; position: relative; }
+.xl-wire i::before { /* the little cap */ content: ''; position: absolute; left: 15px; top: 6.5px; width: 6px; height: 4px; border-radius: 1px; background: #5B6680; }
+.xl-wire i::after { /* the bulb */ content: ''; position: absolute; left: 13.5px; top: 9.5px; width: 9px; height: 12px;
+  border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%; background: var(--c, #fff); box-shadow: 0 0 6px 1px var(--c, #fff), 0 0 14px 2px var(--g, transparent);
+  animation: var(--anim, none); animation-delay: var(--d, 0s); }
+
+@keyframes xl-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* D · Snow + lights: a slow sprinkle of snow behind the header, with a softer red/gold/white string */
+.xl-snow .xl-wire i { --anim: xl-twinkle 4.5s ease-in-out infinite; }
+.xl-snow .xl-wire i:nth-child(3n+1) { --c: #FF5A63; --g: rgba(255, 90, 99, .35); }
+.xl-snow .xl-wire i:nth-child(3n+2) { --c: #FFD46B; --g: rgba(255, 212, 107, .35); --d: -1.5s; }
+.xl-snow .xl-wire i:nth-child(3n+3) { --c: #F4F7FF; --g: rgba(255, 255, 255, .3); --d: -3s; }
+.xl-flakes { position: absolute; inset: 0; }
+.xl-flakes b { position: absolute; top: -8px; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .7;
+  animation: xl-fall 9s linear infinite; will-change: transform; }
+.xl-flakes b:nth-child(odd) { width: 3px; height: 3px; opacity: .5; animation-duration: 12s; }
+.xl-flakes b:nth-child(1) { left: 4%; animation-delay: -1s; }
+.xl-flakes b:nth-child(2) { left: 11%; animation-delay: -6s; }
+.xl-flakes b:nth-child(3) { left: 19%; animation-delay: -3s; }
+.xl-flakes b:nth-child(4) { left: 27%; animation-delay: -8s; }
+.xl-flakes b:nth-child(5) { left: 36%; animation-delay: -2s; }
+.xl-flakes b:nth-child(6) { left: 44%; animation-delay: -5s; }
+.xl-flakes b:nth-child(7) { left: 52%; animation-delay: -10s; }
+.xl-flakes b:nth-child(8) { left: 60%; animation-delay: -4s; }
+.xl-flakes b:nth-child(9) { left: 68%; animation-delay: -7s; }
+.xl-flakes b:nth-child(10) { left: 76%; animation-delay: -0.5s; }
+.xl-flakes b:nth-child(11) { left: 84%; animation-delay: -9s; }
+.xl-flakes b:nth-child(12) { left: 92%; animation-delay: -3.5s; }
+.xl-flakes b:nth-child(13) { left: 97%; animation-delay: -6.5s; }
+@keyframes xl-fall { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(6px, 115px, 0); } to { transform: translate3d(-4px, 230px, 0); } }
+
+/* Reduced motion: lights stay on (steady, every other bulb a little dimmer), no snow falling */
+@media (prefers-reduced-motion: reduce) {
+  .xl-wire i::after { animation: none !important; }
+  .xl-wire i:nth-child(even)::after { opacity: .7; }
+  .xl-flakes { display: none; }
+}

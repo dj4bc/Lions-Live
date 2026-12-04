@@ -22,6 +22,7 @@
     name: e.name || '',
     short: e.short || e.name || '',
     start: e.start || '', end: e.end || e.start || '',
+    lights: e.lights || '', // 'snow': Christmas lights + snow in the header while this event is selected
     comps: (e.comps || [e]).map((c) => {
       const names = c.teamNames || {};
       const ids = (c.teamIds && c.teamIds.length ? c.teamIds : Object.keys(names)).map(Number);
@@ -136,7 +137,22 @@
     for (const ev of EVENTS) if (ev.data && ev.data.teams.has(id)) return ev.data.teams.get(id);
     return null;
   }
+  // Festive header: a string of lights (and snow) while an event with lights set is selected. CSS only.
+  function renderLights() {
+    const h = document.querySelector('.site-header');
+    if (!h) return;
+    const want = EVENT && EVENT.lights === 'snow' ? 'snow' : '';
+    if ((h.dataset.lights || '') === want) return;
+    h.dataset.lights = want;
+    const old = h.querySelector('.xl');
+    if (old) old.remove();
+    h.classList.toggle('xl-on', !!want);
+    h.classList.toggle('xl-snow', want === 'snow');
+    // 75 bulbs (36px apart) covers a 2700px wide screen; extras are clipped.
+    if (want) h.insertAdjacentHTML('afterbegin', '<div class="xl" aria-hidden="true"><div class="xl-flakes">' + '<b></b>'.repeat(13) + '</div><div class="xl-wire">' + '<i></i>'.repeat(75) + '</div></div>');
+  }
   function renderEventSwitch() {
+    renderLights();
     const sub = document.getElementById('season-label');
     const src = document.getElementById('source-link');
     if (src && EVENT && EVENT.comps[0].sourceUrl) src.href = EVENT.comps[0].sourceUrl;
@@ -1496,16 +1512,35 @@
   /* ---------- sponsors ---------- */
   const SP = CFG.sponsors || {};
   const sponsor = (k) => (k && SP.list && SP.list[k]) || null;
-  const spLink = (s, cls, inner) => '<a class="' + cls + '" href="' + esc(s.url) + '" target="_blank" rel="noopener sponsored">' + inner + '</a>';
-  const spLogo = (s, cls) => spLink(s, 'sp-logo' + (s.dark ? ' dark' : '') + (cls ? ' ' + cls : ''), '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy">');
+  const spLink = (s, cls, inner) => s.url
+    ? '<a class="' + cls + '" href="' + esc(s.url) + '" target="_blank" rel="noopener sponsored">' + inner + '</a>'
+    : '<span class="' + cls + '">' + inner + '</span>';
+  const spLogo = (s, cls) => spLink(s, 'sp-logo' + (s.dark ? ' dark' : '') + (s.fill ? ' fill' : '') + (cls ? ' ' + cls : ''), '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy">')
+    .replace(/^<(a|span) /, (m) => (s.bg && /^#[0-9a-f]{3,8}$/i.test(s.bg) ? m + 'style="background:' + s.bg + ';border-color:' + s.bg + '" ' : m));
   function renderSponsorFrame() {
+    // Strip under the header: naming rights partner on every page, "presented by" on Game day only.
+    // SP.naming can be one sponsor key or a list of them.
+    const namingKeys = [].concat(SP.naming || []), n = namingKeys.map(sponsor).filter(Boolean);
+    const nLabel = 'Naming rights partner' + (n.length > 1 ? 's' : '');
     const strip = document.getElementById('sponsor-strip'), p = sponsor(SP.presenting);
-    if (strip && p) strip.innerHTML = '<div class="wrap">Game day presented by ' + spLogo(p) + '</div>';
-    const wall = document.getElementById('sponsor-wall'), list = (SP.wall || []).map(sponsor).filter(Boolean);
-    if (wall && (list.length || SP.wallSlots)) {
+    const stripItem = (label, list, cls) => '<div class="sp-strip-item' + (cls ? ' ' + cls : '') + '"><span class="sp-strip-label">' + label + '</span><span class="sp-strip-logos">' + list.map((s) => spLogo(s)).join('') + '</span></div>';
+    const nStrip = SP.namingInStrip !== false && n.length;
+    if (strip && (p || nStrip)) strip.innerHTML = '<div class="wrap">' + (nStrip ? stripItem(nLabel, n, 'naming' + (n.length > 1 ? ' multi' : '')) : '') +
+      (p ? stripItem('Game day presented by', [p], 'presenting') : '') + '</div>';
+    // Wall order: naming partners, the presenting sponsor (full width), major sponsors (two per row), then the rest.
+    const majorKeys = [].concat(SP.major || []).filter((k) => !namingKeys.includes(k)), majors = majorKeys.map(sponsor).filter(Boolean);
+    const wallKeys = (SP.wall || []).filter((k) => !namingKeys.includes(k) && !majorKeys.includes(k));
+    const top = wallKeys.includes(SP.presenting) ? sponsor(SP.presenting) : null;
+    const list = wallKeys.filter((k) => k !== SP.presenting).map(sponsor).filter(Boolean);
+    const wall = document.getElementById('sponsor-wall');
+    if (wall && (n.length || top || majors.length || list.length || SP.wallSlots)) {
       wall.innerHTML = '<section class="sp-wall"><h2>Thanks to our sponsors</h2><div class="sp-wall-grid">' +
-        list.map((s, i) => spLogo(s, i < 2 ? 'major' : '')).join('') +
-        Array.from({ length: SP.wallSlots || 0 }, () => '<span class="sp-slot">Your logo here</span>').join('') + '</div></section>';
+        (n.length ? '<div class="sp-naming"><span>' + nLabel + '</span><div class="sp-naming-logos">' + n.map((s) => spLogo(s, 'naming')).join('') + '</div></div>' : '') +
+        (top ? spLogo(top, 'major') : '') +
+        (majors.length ? '<h3 class="sp-tier">' + esc(SP.majorLabel || 'Major sponsors') + '</h3><div class="sp-major-grid">' + majors.map((s) => spLogo(s, 'major2')).join('') + '</div>' : '') +
+        (list.length || SP.wallSlots ? '<h3 class="sp-tier">' + esc(SP.clubLabel || 'Club sponsors') + '</h3>' : '') +
+        list.map((s) => spLogo(s)).join('') +
+        Array.from({ length: Math.max(0, (SP.wallSlots || 0) - list.length) }, () => '<span class="sp-slot">Your logo here</span>').join('') + '</div></section>';
     }
   }
   function sponsorCard() {
@@ -2138,7 +2173,13 @@
     playSirens();
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === nav));
     const strip = document.getElementById('sponsor-strip');
-    if (strip) strip.hidden = !(nav === 'home' && strip.innerHTML);
+    if (strip) {
+      const pres = strip.querySelector('.presenting');
+      if (pres) pres.hidden = nav !== 'home';
+      const shown = strip.querySelectorAll('.sp-strip-item:not([hidden])').length;
+      strip.hidden = !shown;
+      strip.classList.toggle('multi', shown > 1);
+    }
     const title = parts[0] === 'game' ? 'Box score' : { home: 'Game day', results: 'Results', teams: 'Teams' }[nav];
     document.title = title + ' · Lions Den';
     hydrateStats();

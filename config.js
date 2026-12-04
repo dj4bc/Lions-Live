@@ -45,6 +45,7 @@ window.LIONS_CONFIG = {
     {
       slug: 'woodville-xmas-2026', name: 'Woodville St Clair Christmas Carnival', short: 'Christmas Carnival',
       start: '2026-12-10', end: '2026-12-13', gameMins: 45, // two 18-minute halves
+      lights: 'snow', // Christmas lights + snow in the header while this event is selected
       id: 3041,
       sourceUrl: 'https://registration.basketballconnect.com/livescoreSeasonFixture?organisationKey=aa2ceaef-6586-4b24-b518-53e7ea4c9fba&yearId=9&competitionUniqueKey=1edec02b-b204-4442-9b58-564f13c92098&divisionId=All',
       teamNames: {
@@ -84,18 +85,34 @@ window.LIONS_CONFIG = {
     { id: 1355120, type: 'forfeit' }, // 28 Nov 8:30am U12 Boys Lions 6 v Woodville Warriors 6, Starplex Ct 4 (late forfeit)
     { id: 1354618, type: 'moved' } // 4 Dec U18 Boys Panthers 1 v Lions 1 (took the abandoned Lions 2 slot)
   ],
-  // Sponsors. Logos live in the sponsors/ folder. Remove an entry (or set it to null) to hide that spot.
+  // Sponsors. Logos live in the sponsors/ folder. Leave url empty for a logo with no link. Remove an entry (or set it to null) to hide that spot.
   sponsors: {
     list: {
       mazda: { name: 'Barossa Mazda', logo: 'sponsors/barossa-mazda.png', url: 'https://www.barossamazda.com.au/', dark: true },
+      idathletic: { name: 'ID Athletic', logo: 'sponsors/id-athletic.png', url: 'https://idathletic.com/' },
+      walker: { name: 'Walker', logo: 'sponsors/walker-horiz.png', url: 'https://walkercorp.com.au/' },
+      jones: { name: 'Jones Radiology', logo: 'sponsors/jones-radiology.png', url: 'https://www.jonesradiology.com.au/' },
+      raywhite: { name: 'Ray White Barossa Valley | Two Wells', logo: 'sponsors/ray-white.png', url: 'https://www.raywhite.com/office/twowells1.sa' },
+      beyondbank: { name: 'Beyond Bank', logo: 'sponsors/beyond-bank.png', url: 'https://www.beyondbank.com.au/' },
+      // Club sponsors. bg = tile colour for logos on a dark background; fill = let the logo use the whole tile.
+      ministry: { name: 'Ministry of Beer', logo: 'sponsors/ministry-of-beer.png', url: 'https://ministryofbeer.com.au/' },
+      bvr: { name: 'Barossa Vehicle Rental', logo: 'sponsors/barossa-vehicle-rental.png', url: 'https://www.barossavehiclerental.com.au/', bg: '#000' },
+      lyndoch: { name: 'Lyndoch Hotel', logo: 'sponsors/lyndoch-hotel.png', url: 'https://lyndochhotel.com.au/', bg: '#000' },
+      vintagechef: { name: 'Vintage Chef Co', logo: 'sponsors/vintage-chef-co-v2.png', url: 'https://www.vintagechefco.com.au/', bg: '#221f20', fill: true },
+      steinborner: { name: 'Steinborner Mitsubishi', logo: 'sponsors/steinborner-mitsubishi.png', url: 'https://www.steinbornermitsubishi.com.au/' },
+      empowering: { name: 'Empowering Horizons', logo: 'sponsors/empowering-horizons.png', url: 'https://empoweringhorizons.com.au/' },
       injuryhub: {
         name: 'The Injury Hub', logo: 'sponsors/injury-hub.png', url: 'https://theinjuryhub.com.au/',
         blurb: 'Physio, rehab and classes in Willaston. Sprains, strains and niggles sorted.', cta: 'Book online'
       }
     },
+    naming: ['idathletic', 'walker'], // Naming Rights Partners: top of the sponsor wall, one full-width row each
+    namingInStrip: false,           // true also shows them in the strip under the header on every page
     presenting: 'mazda',            // "Game day presented by" strip under the header (Game day page)
-    wall: ['mazda', 'injuryhub'],   // "Thanks to our sponsors" wall above the footer (every page)
-    wallSlots: 4,                   // empty "Your logo here" spots on the wall, to sell
+    // Club sponsors on the wall, 3 per row, in this order (dark logos kept apart). Adding the presenting sponsor ('mazda') shows it full width instead.
+    wall: ['bvr', 'ministry', 'lyndoch', 'steinborner', 'vintagechef', 'empowering'],
+    major: ['injuryhub', 'jones', 'raywhite', 'beyondbank'], // Major sponsors: two per row on the wall, under the naming rights partners
+    wallSlots: 6,                   // Club sponsors: 3 x 2 spots on the wall; wall sponsors fill them first, the rest say "Your logo here"
     feed: 'injuryhub',              // sponsor card between the days on the Game day page
     teams: {                        // team sponsors, by team name as shown on the team page
       'U14 Boys Lions 1': 'injuryhub'
