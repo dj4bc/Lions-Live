@@ -94,11 +94,11 @@ window.LIONS_CONFIG = {
         blurb: 'Physio, rehab and classes in Willaston. Sprains, strains and niggles sorted.', cta: 'Book online'
       }
     },
-    naming: 'idathletic',           // Naming Rights Partner: strip under the header (every page) + top of the wall
+    naming: ['idathletic', 'walker'], // Naming Rights Partners: strip under the header (every page) + top of the wall
     presenting: 'mazda',            // "Game day presented by" strip under the header (Game day page)
-    wall: ['mazda', 'injuryhub', 'walker'], // "Thanks to our sponsors" wall above the footer (every page)
+    wall: ['mazda', 'injuryhub'], // "Thanks to our sponsors" wall above the footer (every page)
     majorCount: 2,                  // how many of the wall's first sponsors get a full-width row
-    wallSlots: 2,                   // empty "Your logo here" spots on the wall, to sell
+    wallSlots: 3,                   // empty "Your logo here" spots on the wall, to sell
     feed: 'injuryhub',              // sponsor card between the days on the Game day page
     teams: {                        // team sponsors, by team name as shown on the team page
       'U14 Boys Lions 1': 'injuryhub'

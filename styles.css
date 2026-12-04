@@ -340,7 +340,9 @@ table.sortable thead th[aria-sort="ascending"]::after { content: " \25B4"; }
 .sp-strip-item { display: flex; align-items: center; gap: 12px; }
 .sp-strip-item[hidden] { display: none; }
 .sp-strip .sp-logo { width: 150px; height: 38px; }
+.sp-strip-logos { display: flex; align-items: center; gap: 12px; }
 .sp-strip .naming .sp-logo { border: 0; }
+.sp-strip .naming.multi .sp-logo { width: 110px; }
 .sp-strip .naming .sp-logo img { max-width: 100%; max-height: 100%; }
 @media (max-width: 560px) {
   .sp-strip .wrap { gap: 8px; }
@@ -348,9 +350,18 @@ table.sortable thead th[aria-sort="ascending"]::after { content: " \25B4"; }
   .sp-strip-item:only-child { flex-direction: row; justify-content: center; gap: 12px; font-size: 11px; }
   .sp-strip .sp-logo { width: 100%; max-width: 140px; height: 32px; }
   .sp-strip-item + .sp-strip-item { border-left: 1px solid var(--line); }
+  .sp-strip-logos { width: 100%; justify-content: center; gap: 8px; }
+  .sp-strip .naming.multi .sp-logo { width: auto; flex: 1 1 0; max-width: 110px; }
+  /* Two naming partners plus the Game day sponsor: naming row on top, presented-by row underneath */
+  .sp-strip .wrap:has(.naming.multi):has(.presenting:not([hidden])) { flex-direction: column; gap: 6px; }
+  .sp-strip .wrap:has(.naming.multi):has(.presenting:not([hidden])) .sp-strip-item { width: 100%; flex: none; }
+  .sp-strip .wrap:has(.naming.multi) .presenting { flex-direction: row; justify-content: center; gap: 12px; border-left: 0; border-top: 1px solid var(--line); padding-top: 6px; }
+  .sp-strip .wrap:has(.naming.multi) .presenting .sp-logo { width: 130px; flex: none; }
+  .sp-strip .wrap:has(.naming.multi) .presenting .sp-strip-logos { width: auto; }
 }
 .sp-naming { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 8px; }
 .sp-naming span { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--red); }
+.sp-naming-logos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; width: 100%; }
 .sp-wall-grid .sp-logo.naming { width: 100%; height: 96px; border-width: 2px; }
 .sp-wall-grid .sp-logo.naming img { max-width: 70%; }
 .sp-wall { border-top: 1px solid var(--line); padding: 20px 0 8px; margin-top: 8px; }
