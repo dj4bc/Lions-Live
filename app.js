@@ -1506,11 +1506,18 @@
     const stripItem = (label, list, cls) => '<div class="sp-strip-item' + (cls ? ' ' + cls : '') + '"><span class="sp-strip-label">' + label + '</span><span class="sp-strip-logos">' + list.map((s) => spLogo(s)).join('') + '</span></div>';
     if (strip && (p || n.length)) strip.innerHTML = '<div class="wrap">' + (n.length ? stripItem(nLabel, n, 'naming' + (n.length > 1 ? ' multi' : '')) : '') +
       (p ? stripItem('Game day presented by', [p], 'presenting') : '') + '</div>';
-    const wall = document.getElementById('sponsor-wall'), list = (SP.wall || []).filter((k) => !namingKeys.includes(k)).map(sponsor).filter(Boolean);
-    if (wall && (n.length || list.length || SP.wallSlots)) {
+    // Wall order: naming partners, the presenting sponsor (full width), major sponsors (two per row), then the rest.
+    const majorKeys = [].concat(SP.major || []).filter((k) => !namingKeys.includes(k)), majors = majorKeys.map(sponsor).filter(Boolean);
+    const wallKeys = (SP.wall || []).filter((k) => !namingKeys.includes(k) && !majorKeys.includes(k));
+    const top = wallKeys.includes(SP.presenting) ? sponsor(SP.presenting) : null;
+    const list = wallKeys.filter((k) => k !== SP.presenting).map(sponsor).filter(Boolean);
+    const wall = document.getElementById('sponsor-wall');
+    if (wall && (n.length || top || majors.length || list.length || SP.wallSlots)) {
       wall.innerHTML = '<section class="sp-wall"><h2>Thanks to our sponsors</h2><div class="sp-wall-grid">' +
         (n.length ? '<div class="sp-naming"><span>' + nLabel + '</span><div class="sp-naming-logos">' + n.map((s) => spLogo(s, 'naming')).join('') + '</div></div>' : '') +
-        list.map((s, i) => spLogo(s, i < (SP.majorCount ?? 2) ? 'major' : '')).join('') +
+        (top ? spLogo(top, 'major') : '') +
+        (majors.length ? '<div class="sp-major-grid">' + majors.map((s) => spLogo(s, 'major2')).join('') + '</div>' : '') +
+        list.map((s) => spLogo(s)).join('') +
         Array.from({ length: SP.wallSlots || 0 }, () => '<span class="sp-slot">Your logo here</span>').join('') + '</div></section>';
     }
   }

@@ -89,6 +89,9 @@ window.LIONS_CONFIG = {
       mazda: { name: 'Barossa Mazda', logo: 'sponsors/barossa-mazda.png', url: 'https://www.barossamazda.com.au/', dark: true },
       idathletic: { name: 'ID Athletic', logo: 'sponsors/id-athletic.png', url: 'https://idathletic.com/' },
       walker: { name: 'Walker', logo: 'sponsors/walker-horiz.png', url: 'https://walkercorp.com.au/' },
+      jones: { name: 'Jones Radiology', logo: 'sponsors/jones-radiology.png', url: 'https://www.jonesradiology.com.au/' },
+      raywhite: { name: 'Ray White Barossa Valley | Two Wells', logo: 'sponsors/ray-white.png', url: 'https://www.raywhite.com/office/twowells1.sa' },
+      beyondbank: { name: 'Beyond Bank', logo: 'sponsors/beyond-bank.png', url: 'https://www.beyondbank.com.au/' },
       injuryhub: {
         name: 'The Injury Hub', logo: 'sponsors/injury-hub.png', url: 'https://theinjuryhub.com.au/',
         blurb: 'Physio, rehab and classes in Willaston. Sprains, strains and niggles sorted.', cta: 'Book online'
@@ -96,8 +99,8 @@ window.LIONS_CONFIG = {
     },
     naming: ['idathletic', 'walker'], // Naming Rights Partners: strip under the header (every page) + top of the wall
     presenting: 'mazda',            // "Game day presented by" strip under the header (Game day page)
-    wall: ['mazda', 'injuryhub'], // "Thanks to our sponsors" wall above the footer (every page)
-    majorCount: 2,                  // how many of the wall's first sponsors get a full-width row
+    wall: ['mazda'],                // "Thanks to our sponsors" wall above the footer (every page); the presenting sponsor gets a full-width row
+    major: ['injuryhub', 'jones', 'raywhite', 'beyondbank'], // Major sponsors: two per row on the wall, under the presenting sponsor
     wallSlots: 3,                   // empty "Your logo here" spots on the wall, to sell
     feed: 'injuryhub',              // sponsor card between the days on the Game day page
     teams: {                        // team sponsors, by team name as shown on the team page
