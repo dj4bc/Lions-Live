@@ -22,6 +22,7 @@
     name: e.name || '',
     short: e.short || e.name || '',
     start: e.start || '', end: e.end || e.start || '',
+    lights: e.lights || '', // 'snow': Christmas lights + snow in the header while this event is selected
     comps: (e.comps || [e]).map((c) => {
       const names = c.teamNames || {};
       const ids = (c.teamIds && c.teamIds.length ? c.teamIds : Object.keys(names)).map(Number);
@@ -136,7 +137,22 @@
     for (const ev of EVENTS) if (ev.data && ev.data.teams.has(id)) return ev.data.teams.get(id);
     return null;
   }
+  // Festive header: a string of lights (and snow) while an event with lights set is selected. CSS only.
+  function renderLights() {
+    const h = document.querySelector('.site-header');
+    if (!h) return;
+    const want = EVENT && EVENT.lights === 'snow' ? 'snow' : '';
+    if ((h.dataset.lights || '') === want) return;
+    h.dataset.lights = want;
+    const old = h.querySelector('.xl');
+    if (old) old.remove();
+    h.classList.toggle('xl-on', !!want);
+    h.classList.toggle('xl-snow', want === 'snow');
+    // 75 bulbs (36px apart) covers a 2700px wide screen; extras are clipped.
+    if (want) h.insertAdjacentHTML('afterbegin', '<div class="xl" aria-hidden="true"><div class="xl-flakes">' + '<b></b>'.repeat(13) + '</div><div class="xl-wire">' + '<i></i>'.repeat(75) + '</div></div>');
+  }
   function renderEventSwitch() {
+    renderLights();
     const sub = document.getElementById('season-label');
     const src = document.getElementById('source-link');
     if (src && EVENT && EVENT.comps[0].sourceUrl) src.href = EVENT.comps[0].sourceUrl;

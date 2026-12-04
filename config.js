@@ -45,6 +45,7 @@ window.LIONS_CONFIG = {
     {
       slug: 'woodville-xmas-2026', name: 'Woodville St Clair Christmas Carnival', short: 'Christmas Carnival',
       start: '2026-12-10', end: '2026-12-13', gameMins: 45, // two 18-minute halves
+      lights: 'snow', // Christmas lights + snow in the header while this event is selected
       id: 3041,
       sourceUrl: 'https://registration.basketballconnect.com/livescoreSeasonFixture?organisationKey=aa2ceaef-6586-4b24-b518-53e7ea4c9fba&yearId=9&competitionUniqueKey=1edec02b-b204-4442-9b58-564f13c92098&divisionId=All',
       teamNames: {
