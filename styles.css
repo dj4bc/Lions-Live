@@ -787,3 +787,6 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
   .xl-wire i:nth-child(even)::after { opacity: .7; }
   .xl-flakes { display: none; }
 }
+
+/* iPhone home-screen app: a solid strip over the status bar, so scrolled content never shows through iOS's blur there. */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--blue); z-index: 200; pointer-events: none; }
