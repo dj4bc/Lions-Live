@@ -82,7 +82,8 @@ window.LIONS_CONFIG = {
     { id: 1354540, type: 'moved' }, // 27 Nov U18 Boys Lions 3 v South Adelaide Panthers 4 (no referees)
     { id: 1354425, type: 'moved' }, // 27 Nov U16 Girls Lions 1 v Sturt Sabres 1
     { id: 1354424, type: 'moved' }, // 27 Nov U18 Girls Lions 1 v Sturt Sabres 1
-    { id: 1355120, type: 'forfeit' } // 28 Nov 8:30am U12 Boys Lions 6 v Woodville Warriors 6, Starplex Ct 4 (late forfeit)
+    { id: 1355120, type: 'forfeit' }, // 28 Nov 8:30am U12 Boys Lions 6 v Woodville Warriors 6, Starplex Ct 4 (late forfeit)
+    { id: 1354618, type: 'moved' } // 4 Dec U18 Boys Panthers 1 v Lions 1 (took the abandoned Lions 2 slot)
   ],
   // Sponsors. Logos live in the sponsors/ folder. Leave url empty for a logo with no link. Remove an entry (or set it to null) to hide that spot.
   sponsors: {
@@ -140,7 +141,7 @@ window.LIONS_CONFIG = {
 // never touch the prod scraper or alert real families. Prod (GitHub Pages) is unaffected.
 (function () {
   var h = location.hostname;
-  if (!/-dev\.adamforb\.es$|\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return;
+  if (!/-dev\.adamforb\.es$|-dev\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return;
   var c = window.LIONS_CONFIG;
   c.env = 'dev';
   c.foulsBase = 'https://devfouls.adamforb.es';
