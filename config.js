@@ -88,7 +88,7 @@ window.LIONS_CONFIG = {
     list: {
       mazda: { name: 'Barossa Mazda', logo: 'sponsors/barossa-mazda.png', url: 'https://www.barossamazda.com.au/', dark: true },
       idathletic: { name: 'ID Athletic', logo: 'sponsors/id-athletic.png', url: 'https://idathletic.com/' },
-      walker: { name: 'Walker', logo: 'sponsors/walker.png', url: 'https://walkercorp.com.au/' },
+      walker: { name: 'Walker', logo: 'sponsors/walker-horiz.png', url: 'https://walkercorp.com.au/' },
       injuryhub: {
         name: 'The Injury Hub', logo: 'sponsors/injury-hub.png', url: 'https://theinjuryhub.com.au/',
         blurb: 'Physio, rehab and classes in Willaston. Sprains, strains and niggles sorted.', cta: 'Book online'
