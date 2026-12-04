@@ -1517,9 +1517,10 @@
       wall.innerHTML = '<section class="sp-wall"><h2>Thanks to our sponsors</h2><div class="sp-wall-grid">' +
         (n.length ? '<div class="sp-naming"><span>' + nLabel + '</span><div class="sp-naming-logos">' + n.map((s) => spLogo(s, 'naming')).join('') + '</div></div>' : '') +
         (top ? spLogo(top, 'major') : '') +
-        (majors.length ? '<div class="sp-major-grid">' + majors.map((s) => spLogo(s, 'major2')).join('') + '</div>' : '') +
+        (majors.length ? '<h3 class="sp-tier">' + esc(SP.majorLabel || 'Major sponsors') + '</h3><div class="sp-major-grid">' + majors.map((s) => spLogo(s, 'major2')).join('') + '</div>' : '') +
+        (list.length || SP.wallSlots ? '<h3 class="sp-tier">' + esc(SP.clubLabel || 'Club sponsors') + '</h3>' : '') +
         list.map((s) => spLogo(s)).join('') +
-        Array.from({ length: SP.wallSlots || 0 }, () => '<span class="sp-slot">Your logo here</span>').join('') + '</div></section>';
+        Array.from({ length: Math.max(0, (SP.wallSlots || 0) - list.length) }, () => '<span class="sp-slot">Your logo here</span>').join('') + '</div></section>';
     }
   }
   function sponsorCard() {

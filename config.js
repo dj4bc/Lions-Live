@@ -97,12 +97,12 @@ window.LIONS_CONFIG = {
         blurb: 'Physio, rehab and classes in Willaston. Sprains, strains and niggles sorted.', cta: 'Book online'
       }
     },
-    naming: ['idathletic', 'walker'], // Naming Rights Partners: top of the sponsor wall
+    naming: ['idathletic', 'walker'], // Naming Rights Partners: top of the sponsor wall, one full-width row each
     namingInStrip: false,           // true also shows them in the strip under the header on every page
     presenting: 'mazda',            // "Game day presented by" strip under the header (Game day page)
-    wall: [],                       // more sponsors for the "Thanks to our sponsors" wall (every page); add 'mazda' to show Barossa Mazda there full width
+    wall: [],                       // Club sponsors on the wall (3 per row). Adding the presenting sponsor ('mazda') shows it full width instead
     major: ['injuryhub', 'jones', 'raywhite', 'beyondbank'], // Major sponsors: two per row on the wall, under the naming rights partners
-    wallSlots: 3,                   // empty "Your logo here" spots on the wall, to sell
+    wallSlots: 6,                   // Club sponsors: 3 x 2 spots on the wall; wall sponsors fill them first, the rest say "Your logo here"
     feed: 'injuryhub',              // sponsor card between the days on the Game day page
     teams: {                        // team sponsors, by team name as shown on the team page
       'U14 Boys Lions 1': 'injuryhub'
