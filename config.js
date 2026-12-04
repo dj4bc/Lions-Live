@@ -83,18 +83,22 @@ window.LIONS_CONFIG = {
     { id: 1354424, type: 'moved' }, // 27 Nov U18 Girls Lions 1 v Sturt Sabres 1
     { id: 1355120, type: 'forfeit' } // 28 Nov 8:30am U12 Boys Lions 6 v Woodville Warriors 6, Starplex Ct 4 (late forfeit)
   ],
-  // Sponsors. Logos live in the sponsors/ folder. Remove an entry (or set it to null) to hide that spot.
+  // Sponsors. Logos live in the sponsors/ folder. Leave url empty for a logo with no link. Remove an entry (or set it to null) to hide that spot.
   sponsors: {
     list: {
       mazda: { name: 'Barossa Mazda', logo: 'sponsors/barossa-mazda.png', url: 'https://www.barossamazda.com.au/', dark: true },
+      idathletic: { name: 'ID Athletic', logo: 'sponsors/id-athletic.png', url: '' },
+      walker: { name: 'Walker', logo: 'sponsors/walker.png', url: '' },
       injuryhub: {
         name: 'The Injury Hub', logo: 'sponsors/injury-hub.png', url: 'https://theinjuryhub.com.au/',
         blurb: 'Physio, rehab and classes in Willaston. Sprains, strains and niggles sorted.', cta: 'Book online'
       }
     },
+    naming: 'idathletic',           // Naming Rights Partner: strip under the header (every page) + top of the wall
     presenting: 'mazda',            // "Game day presented by" strip under the header (Game day page)
-    wall: ['mazda', 'injuryhub'],   // "Thanks to our sponsors" wall above the footer (every page)
-    wallSlots: 4,                   // empty "Your logo here" spots on the wall, to sell
+    wall: ['mazda', 'injuryhub', 'walker'], // "Thanks to our sponsors" wall above the footer (every page)
+    majorCount: 2,                  // how many of the wall's first sponsors get a full-width row
+    wallSlots: 2,                   // empty "Your logo here" spots on the wall, to sell
     feed: 'injuryhub',              // sponsor card between the days on the Game day page
     teams: {                        // team sponsors, by team name as shown on the team page
       'U14 Boys Lions 1': 'injuryhub'

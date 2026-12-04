@@ -1493,15 +1493,21 @@
   /* ---------- sponsors ---------- */
   const SP = CFG.sponsors || {};
   const sponsor = (k) => (k && SP.list && SP.list[k]) || null;
-  const spLink = (s, cls, inner) => '<a class="' + cls + '" href="' + esc(s.url) + '" target="_blank" rel="noopener sponsored">' + inner + '</a>';
+  const spLink = (s, cls, inner) => s.url
+    ? '<a class="' + cls + '" href="' + esc(s.url) + '" target="_blank" rel="noopener sponsored">' + inner + '</a>'
+    : '<span class="' + cls + '">' + inner + '</span>';
   const spLogo = (s, cls) => spLink(s, 'sp-logo' + (s.dark ? ' dark' : '') + (cls ? ' ' + cls : ''), '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy">');
   function renderSponsorFrame() {
-    const strip = document.getElementById('sponsor-strip'), p = sponsor(SP.presenting);
-    if (strip && p) strip.innerHTML = '<div class="wrap">Game day presented by ' + spLogo(p) + '</div>';
-    const wall = document.getElementById('sponsor-wall'), list = (SP.wall || []).map(sponsor).filter(Boolean);
-    if (wall && (list.length || SP.wallSlots)) {
+    // Strip under the header: naming rights partner on every page, "presented by" on Game day only.
+    const strip = document.getElementById('sponsor-strip'), p = sponsor(SP.presenting), n = sponsor(SP.naming);
+    const stripItem = (label, s, cls) => '<div class="sp-strip-item' + (cls ? ' ' + cls : '') + '"><span class="sp-strip-label">' + label + '</span>' + spLogo(s) + '</div>';
+    if (strip && (p || n)) strip.innerHTML = '<div class="wrap">' + (n ? stripItem('Naming rights partner', n, 'naming') : '') +
+      (p ? stripItem('Game day presented by', p, 'presenting') : '') + '</div>';
+    const wall = document.getElementById('sponsor-wall'), list = (SP.wall || []).filter((k) => k !== SP.naming).map(sponsor).filter(Boolean);
+    if (wall && (n || list.length || SP.wallSlots)) {
       wall.innerHTML = '<section class="sp-wall"><h2>Thanks to our sponsors</h2><div class="sp-wall-grid">' +
-        list.map((s, i) => spLogo(s, i < 2 ? 'major' : '')).join('') +
+        (n ? '<div class="sp-naming"><span>Naming Rights Partner</span>' + spLogo(n, 'naming') + '</div>' : '') +
+        list.map((s, i) => spLogo(s, i < (SP.majorCount ?? 2) ? 'major' : '')).join('') +
         Array.from({ length: SP.wallSlots || 0 }, () => '<span class="sp-slot">Your logo here</span>').join('') + '</div></section>';
     }
   }
@@ -2135,7 +2141,11 @@
     playSirens();
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === nav));
     const strip = document.getElementById('sponsor-strip');
-    if (strip) strip.hidden = !(nav === 'home' && strip.innerHTML);
+    if (strip) {
+      const pres = strip.querySelector('.presenting');
+      if (pres) pres.hidden = nav !== 'home';
+      strip.hidden = !strip.querySelector('.sp-strip-item:not([hidden])');
+    }
     const title = parts[0] === 'game' ? 'Box score' : { home: 'Game day', results: 'Results', teams: 'Teams' }[nav];
     document.title = title + ' · Lions Den';
     hydrateStats();
