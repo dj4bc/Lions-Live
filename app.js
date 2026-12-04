@@ -309,6 +309,26 @@
 
   // Manual game changes from config.js (venue moves are not flagged by BasketballConnect).
   const CHANGES = new Map((CFG.gameChanges || []).map((c) => [Number(c.id), c]));
+  // Venue and time changes the alerts service spotted by itself (<foulsBase>/feed/changes.json). config.js wins.
+  // Abandoned and postponed games already show from BasketballConnect, so only moves and new times are used.
+  let AUTO = new Map();
+  async function loadAutoChanges() {
+    if (!CFG.foulsBase) return;
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3000);
+      const res = await fetch(CFG.foulsBase.replace(/\/$/, '') + '/feed/changes.json', { cache: 'no-store', signal: ctl.signal });
+      clearTimeout(t);
+      if (!res.ok) return;
+      const feed = await res.json(), next = new Map();
+      Object.entries(feed.changes || {}).forEach(([id, c]) => {
+        if (!/moved|time/.test(c.kind || '')) return;
+        const moved = /moved/.test(c.kind), retimed = /time/.test(c.kind), was = c.was || {};
+        const wasText = [retimed && was.t ? time(new Date(was.t)) : '', moved ? was.where : ''].filter(Boolean).join(', ');
+        next.set(Number(id), { type: 'moved', auto: true, venueMoved: moved, retimed, note: wasText ? 'Was ' + wasText : '' });
+      });
+      AUTO = next;
+    } catch (e) { /* keep the last list */ }
+  }
 
   function normalise(sets) {
     const games = [];
@@ -320,7 +340,7 @@
         if (!((t1 && t1.lions) || (t2 && t2.lions))) return;
         const st = (m.matchStatus || '').toUpperCase();
         const vc = m.venueCourt || {}, v = vc.venue || {};
-        const ch = CHANGES.get(m.id) || {};
+        const ch = CHANGES.get(m.id) || AUTO.get(m.id) || {};
         // BasketballConnect marks an abandoned game as ENDED 0-0 with substatus 7 (seen 4 Dec 2026). Until its start
         // time it shows as Abandoned on Game day; after that it falls back to a no-result final.
         const abandoned = st === 'ENDED' && m.matchSubstatusRefId === 7 && new Date(m.startTime).getTime() > Date.now();
@@ -337,6 +357,7 @@
           offLabel: ch.type === 'forfeit' ? 'Forfeit' : abandoned ? 'Abandoned' : /CANCEL/.test(st) || ch.type === 'cancelled' ? 'Cancelled' : /ABANDON/.test(st) ? 'Abandoned' : 'Postponed',
           moved: !off && ch.type === 'moved',
           changeNote: ch.note || '',
+          retimeOnly: !!(ch.auto && ch.retimed && !ch.venueMoved),
           status: abandoned ? 'upcoming' : st === 'ENDED' ? 'final' : (st && !/POSTPONED|CANCEL|ABANDON/.test(st) ? 'live' : 'upcoming'),
           t1, t2,
           s1: m.team1Score, s2: m.team2Score,
@@ -420,7 +441,7 @@
   const badge = (res, sm) => res ? '<span class="badge ' + res + (sm ? ' sm' : '') + '" title="' + BADGE_LABEL[res] + '" aria-label="' + BADGE_LABEL[res] + '">' + BADGE_TEXT[res] + '</span>' : '';
   /* Postponed and moved games stay flagged on Game day until their scheduled start. */
   const changeActive = (g) => (g.postponed || g.moved) && !g.bye && g.status === 'upcoming' && g.start.getTime() > Date.now();
-  const changePill = (g) => g.postponed ? '<span class="chg off">' + esc(g.offLabel) + '</span>' : g.moved ? '<span class="chg moved">Venue change</span>' : '';
+  const changePill = (g) => g.postponed ? '<span class="chg off">' + esc(g.offLabel) + '</span>' : g.moved ? '<span class="chg moved">' + (g.retimeOnly ? 'Time change' : 'Venue change') + '</span>' : '';
   const venueText = (g) => g.venueShort + (g.court ? ' · ' + g.court : '');
   const mapsUrl = (g) => g.lat && g.lng
     ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(g.lat + ',' + g.lng)
@@ -509,12 +530,12 @@
       '<div class="page-sub">' + (live.length ? live.length + ' live · ' : '') + playing.length + (playing.length === 1 ? ' Lions game' : ' Lions games') + ' in the next week</div></div></div>' + filterChips(ages);
 
     if (changed.length) {
-      const nOff = changed.filter((g) => g.postponed).length, nMoved = changed.length - nOff;
+      const nOff = changed.filter((g) => g.postponed).length, nTime = changed.filter((g) => !g.postponed && g.retimeOnly).length, nMoved = changed.length - nOff - nTime;
       html += '<section class="changes" aria-label="Game changes"><div class="changes-head"><h2>Game changes</h2><span>' +
-        [...['Postponed', 'Cancelled', 'Abandoned', 'Forfeit'].map((l) => { const n = changed.filter((g) => g.postponed && g.offLabel === l).length; return n ? n + ' ' + (l === 'Forfeit' ? (n === 1 ? 'forfeit' : 'forfeits') : l.toLowerCase()) : ''; }), nMoved ? nMoved + ' venue change' + (nMoved === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + '</span></div>' +
+        [...['Postponed', 'Cancelled', 'Abandoned', 'Forfeit'].map((l) => { const n = changed.filter((g) => g.postponed && g.offLabel === l).length; return n ? n + ' ' + (l === 'Forfeit' ? (n === 1 ? 'forfeit' : 'forfeits') : l.toLowerCase()) : ''; }), nMoved ? nMoved + ' venue change' + (nMoved === 1 ? '' : 's') : '', nTime ? nTime + ' time change' + (nTime === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + '</span></div>' +
         changed.map((g) => {
           const v = view(g);
-          const what = g.postponed ? 'Was ' + venueText(g) : 'Now at ' + venueText(g);
+          const what = g.postponed ? 'Was ' + venueText(g) : g.retimeOnly ? venueText(g) : 'Now at ' + venueText(g);
           return '<a class="row" href="#/team/' + v.us.id + '"><div class="age-tile"><b>' + esc(v.us.tile) + '</b><span>' + esc(v.us.sex.toUpperCase()) + '</span></div>' +
             '<div class="row-main"><span class="row-title">' + esc(v.us.short) + ' <span class="vs">' + esc(opponentText(v)) + '</span></span>' +
             '<span class="row-sub">' + esc(dayLabel(g.start) + ' ' + time(g.start) + ' · ' + what + (g.changeNote ? ' · ' + g.changeNote : '')) + '</span></div>' + changePill(g) + '</a>';
@@ -550,7 +571,7 @@
               const chg = changeActive(g);
               return '<a class="row' + (g.postponed ? ' is-off' : g.moved && chg ? ' is-moved' : '') + '" href="#/team/' + v.us.id + '">' + logo(v.them, 30) + '<div class="age-tile"><b>' + esc(v.us.tile) + '</b><span>' + esc(v.us.sex.toUpperCase()) + '</span></div>' +
                 '<div class="row-main"><span class="row-title">' + esc(v.us.short) + ' <span class="vs">' + esc(opponentText(v)) + '</span></span>' +
-                '<span class="row-sub">' + (g.moved && chg ? '<b>Now at ' + esc(venueText(g)) + '</b>' : esc(g.venueShort + ' · ' + g.court)) + '</span></div>' + (chg ? changePill(g) : '') + '</a>';
+                '<span class="row-sub">' + (g.moved && chg ? (g.retimeOnly ? '<b>Now ' + esc(time(g.start)) + '</b> · ' + esc(venueText(g)) : '<b>Now at ' + esc(venueText(g)) + '</b>') : esc(g.venueShort + ' · ' + g.court)) + '</span></div>' + (chg ? changePill(g) : '') + '</a>';
             }).join('') + '</div></section>';
         });
         html += '</div>';
@@ -683,12 +704,12 @@
       const isToday = dayKey(next.start) === todayKey();
       const off = !live && next.postponed, moved = !live && next.moved && changeActive(next);
       html += '<section><h2 class="section-title">' + (live ? 'Live now' : 'Next game · ' + esc(next.round)) + '</h2><div class="next-card' + (off ? ' is-off' : moved ? ' is-moved' : '') + '">' +
-        '<div class="next-top"><span class="tag' + (off ? ' off' : moved ? ' moved' : live || isToday ? '' : ' quiet') + '">' + (live ? 'LIVE ' + esc(v.su ?? 0) + '–' + esc(v.sth ?? 0) : off ? esc(next.offLabel.toUpperCase()) : moved ? 'VENUE CHANGE' : isToday ? 'TODAY' : esc(dayLabel(next.start).toUpperCase())) + '</span>' +
+        '<div class="next-top"><span class="tag' + (off ? ' off' : moved ? ' moved' : live || isToday ? '' : ' quiet') + '">' + (live ? 'LIVE ' + esc(v.su ?? 0) + '–' + esc(v.sth ?? 0) : off ? esc(next.offLabel.toUpperCase()) : moved ? (next.retimeOnly ? 'TIME CHANGE' : 'VENUE CHANGE') : isToday ? 'TODAY' : esc(dayLabel(next.start).toUpperCase())) + '</span>' +
         '<strong>' + esc(fDay.format(next.start) + ' · ' + time(next.start)) + '</strong></div>' +
         (next.bye ? '<div class="next-opp">Bye</div>' :
           '<div><div class="page-sub">' + (v.home ? 'Home v' : 'Away to') + '</div><div class="next-opp">' + logo(v.them, 34) + esc(v.them.short) + '</div></div>' +
           (off ? '<div class="next-venue"><span>' + (next.offLabel === 'Forfeit' ? 'This game is a forfeit and will not be played.' : 'This game has been ' + esc(next.offLabel.toLowerCase()) + '. A new date will show here once BasketballConnect has it.') + (next.changeNote ? ' ' + esc(next.changeNote) : '') + '</span></div>' :
-          '<div class="next-venue">' + pin + '<span>' + (moved ? '<b>Moved to</b> ' : '') + esc(next.venue + ' · ' + next.court) + (moved && next.changeNote ? ' · ' + esc(next.changeNote) : '') + '</span></div>' +
+          '<div class="next-venue">' + pin + '<span>' + (moved && !next.retimeOnly ? '<b>Moved to</b> ' : '') + esc(next.venue + ' · ' + next.court) + (moved && next.changeNote ? ' · ' + esc(next.changeNote) : '') + '</span></div>' +
           (live ? '<a class="btn" href="#/game/' + next.id + '">Live box score</a>' : '') +
           '<div class="next-btns">' + (off ? '' : '<button type="button" class="btn secondary share-game" data-share-game="' + next.id + '" data-team="' + id + '">' + shareIcon() + 'Share game</button>') + '<a class="btn' + (live ? ' secondary' : '') + '" href="' + mapsUrl(next) + '" target="_blank" rel="noopener">Directions</a></div>' + (off || live ? '' : remindBtn(next.id, id)))) +
         '</div></section>';
@@ -2202,6 +2223,7 @@
     // Unfinalised games are left out, so no siren plays when one is finally ended hours later.
     const wasLive = new Set();
     EVENTS.forEach((e) => { if (e.data) e.data.games.forEach((g) => { if (g.status === 'live' && !g.unfinal) wasLive.add(g.id); }); });
+    await loadAutoChanges();
     await Promise.all(targets.map(async (ev) => {
       try { ev.data = await fetchEvent(ev); ev.error = null; } catch (err) { ev.error = err; }
     }));
