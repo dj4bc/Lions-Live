@@ -745,7 +745,7 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
 .site-header.xl-on { position: relative; }
 /* On iPhone home-screen apps, iOS fades the strip just below the status bar too, so the string hangs a little lower there.
    min() keeps the drop at 0 wherever there's no status-bar inset (desktop, Android, Safari tabs). */
-.site-header.xl-on { --xl-drop: min(16px, env(safe-area-inset-top, 0px)); }
+.site-header.xl-on { --xl-drop: min(26px, env(safe-area-inset-top, 0px)); }
 .site-header.xl-on .header-row { position: relative; z-index: 1; padding-top: calc(24px + var(--xl-drop)); }
 .xl { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 
@@ -791,3 +791,5 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
   .xl-flakes { display: none; }
 }
 
+/* iPhone home-screen app: solid header colour behind the status bar, so nothing white/grey shows above the header. */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--blue); z-index: 200; pointer-events: none; }
