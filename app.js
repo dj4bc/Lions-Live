@@ -1499,14 +1499,17 @@
   const spLogo = (s, cls) => spLink(s, 'sp-logo' + (s.dark ? ' dark' : '') + (cls ? ' ' + cls : ''), '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy">');
   function renderSponsorFrame() {
     // Strip under the header: naming rights partner on every page, "presented by" on Game day only.
-    const strip = document.getElementById('sponsor-strip'), p = sponsor(SP.presenting), n = sponsor(SP.naming);
-    const stripItem = (label, s, cls) => '<div class="sp-strip-item' + (cls ? ' ' + cls : '') + '"><span class="sp-strip-label">' + label + '</span>' + spLogo(s) + '</div>';
-    if (strip && (p || n)) strip.innerHTML = '<div class="wrap">' + (n ? stripItem('Naming rights partner', n, 'naming') : '') +
-      (p ? stripItem('Game day presented by', p, 'presenting') : '') + '</div>';
-    const wall = document.getElementById('sponsor-wall'), list = (SP.wall || []).filter((k) => k !== SP.naming).map(sponsor).filter(Boolean);
-    if (wall && (n || list.length || SP.wallSlots)) {
+    // SP.naming can be one sponsor key or a list of them.
+    const namingKeys = [].concat(SP.naming || []), n = namingKeys.map(sponsor).filter(Boolean);
+    const nLabel = 'Naming rights partner' + (n.length > 1 ? 's' : '');
+    const strip = document.getElementById('sponsor-strip'), p = sponsor(SP.presenting);
+    const stripItem = (label, list, cls) => '<div class="sp-strip-item' + (cls ? ' ' + cls : '') + '"><span class="sp-strip-label">' + label + '</span><span class="sp-strip-logos">' + list.map((s) => spLogo(s)).join('') + '</span></div>';
+    if (strip && (p || n.length)) strip.innerHTML = '<div class="wrap">' + (n.length ? stripItem(nLabel, n, 'naming' + (n.length > 1 ? ' multi' : '')) : '') +
+      (p ? stripItem('Game day presented by', [p], 'presenting') : '') + '</div>';
+    const wall = document.getElementById('sponsor-wall'), list = (SP.wall || []).filter((k) => !namingKeys.includes(k)).map(sponsor).filter(Boolean);
+    if (wall && (n.length || list.length || SP.wallSlots)) {
       wall.innerHTML = '<section class="sp-wall"><h2>Thanks to our sponsors</h2><div class="sp-wall-grid">' +
-        (n ? '<div class="sp-naming"><span>Naming Rights Partner</span>' + spLogo(n, 'naming') + '</div>' : '') +
+        (n.length ? '<div class="sp-naming"><span>' + nLabel + '</span><div class="sp-naming-logos">' + n.map((s) => spLogo(s, 'naming')).join('') + '</div></div>' : '') +
         list.map((s, i) => spLogo(s, i < (SP.majorCount ?? 2) ? 'major' : '')).join('') +
         Array.from({ length: SP.wallSlots || 0 }, () => '<span class="sp-slot">Your logo here</span>').join('') + '</div></section>';
     }
