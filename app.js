@@ -337,7 +337,10 @@
         const st = (m.matchStatus || '').toUpperCase();
         const vc = m.venueCourt || {}, v = vc.venue || {};
         const ch = CHANGES.get(m.id) || {};
-        const off = /POSTPONED|CANCEL|ABANDON/.test(st) || ch.type === 'postponed' || ch.type === 'cancelled' || ch.type === 'forfeit';
+        // BasketballConnect marks an abandoned game as ENDED 0-0 with substatus 7 (seen 4 Dec 2026). Until its start
+        // time it shows as Abandoned on Game day; after that it falls back to a no-result final.
+        const abandoned = st === 'ENDED' && m.matchSubstatusRefId === 7 && new Date(m.startTime).getTime() > Date.now();
+        const off = abandoned || /POSTPONED|CANCEL|ABANDON/.test(st) || ch.type === 'postponed' || ch.type === 'cancelled' || ch.type === 'forfeit';
         games.push({
           id: m.id,
           round: comp.teamSet ? tournamentRound(rd.name, m) : rd.name || ('Round ' + ((rd.sequence || 0) + 1)),
@@ -347,10 +350,10 @@
           start: new Date(m.startTime),
           comp,
           postponed: off,
-          offLabel: ch.type === 'forfeit' ? 'Forfeit' : /CANCEL/.test(st) || ch.type === 'cancelled' ? 'Cancelled' : /ABANDON/.test(st) ? 'Abandoned' : 'Postponed',
+          offLabel: ch.type === 'forfeit' ? 'Forfeit' : abandoned ? 'Abandoned' : /CANCEL/.test(st) || ch.type === 'cancelled' ? 'Cancelled' : /ABANDON/.test(st) ? 'Abandoned' : 'Postponed',
           moved: !off && ch.type === 'moved',
           changeNote: ch.note || '',
-          status: st === 'ENDED' ? 'final' : (st && !/POSTPONED|CANCEL|ABANDON/.test(st) ? 'live' : 'upcoming'),
+          status: abandoned ? 'upcoming' : st === 'ENDED' ? 'final' : (st && !/POSTPONED|CANCEL|ABANDON/.test(st) ? 'live' : 'upcoming'),
           t1, t2,
           s1: m.team1Score, s2: m.team2Score,
           r1: m.team1ResultId, r2: m.team2ResultId,
