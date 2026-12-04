@@ -2157,7 +2157,9 @@
     if (strip) {
       const pres = strip.querySelector('.presenting');
       if (pres) pres.hidden = nav !== 'home';
-      strip.hidden = !strip.querySelector('.sp-strip-item:not([hidden])');
+      const shown = strip.querySelectorAll('.sp-strip-item:not([hidden])').length;
+      strip.hidden = !shown;
+      strip.classList.toggle('multi', shown > 1);
     }
     const title = parts[0] === 'game' ? 'Box score' : { home: 'Game day', results: 'Results', teams: 'Teams' }[nav];
     document.title = title + ' · Lions Den';
