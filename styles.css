@@ -743,11 +743,14 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
    Turned on by app.js (.xl-on + .xl-snow on .site-header) while an event with lights: 'snow' in config.js is selected. */
 
 .site-header.xl-on { position: relative; }
-.site-header.xl-on .header-row { position: relative; z-index: 1; padding-top: 24px; }
+/* On iPhone home-screen apps, iOS fades the strip just below the status bar too, so the string hangs a little lower there.
+   min() keeps the drop at 0 wherever there's no status-bar inset (desktop, Android, Safari tabs). */
+.site-header.xl-on { --xl-drop: min(16px, env(safe-area-inset-top, 0px)); }
+.site-header.xl-on .header-row { position: relative; z-index: 1; padding-top: calc(24px + var(--xl-drop)); }
 .xl { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 
 /* The string: a scalloped wire along the top edge, one bulb hanging from each dip (every 36px). */
-.xl-wire { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 22px; display: flex; justify-content: flex-start;
+.xl-wire { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--xl-drop, 0px)); height: 22px; display: flex; justify-content: flex-start;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='14'%3E%3Cpath d='M0 2 Q18 13 36 2' fill='none' stroke='%230A1C40' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x 0 0 / 36px 14px; }
 .xl-wire i { flex: none; width: 36px; height: 22px; position: relative; }
 .xl-wire i::before { /* the little cap */ content: ''; position: absolute; left: 15px; top: 6.5px; width: 6px; height: 4px; border-radius: 1px; background: #5B6680; }
@@ -788,5 +791,3 @@ a.fn-game:hover { border-color: var(--blue); color: inherit; }
   .xl-flakes { display: none; }
 }
 
-/* iPhone home-screen app: a solid strip over the status bar, so scrolled content never shows through iOS's blur there. */
-body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--blue); z-index: 200; pointer-events: none; }
