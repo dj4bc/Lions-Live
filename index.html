@@ -9,6 +9,8 @@
     (function () {
       var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       if (ios) document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+      /* Android home-screen apps draw under the status bar too (edge-to-edge) but report no inset: give the header a fixed blue buffer (styles.css html.android). */
+      if (!ios && /Android/.test(navigator.userAgent)) document.documentElement.classList.add('android');
     })();
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=52">
+  <link rel="stylesheet" href="styles.css?v=53">
 </head>
 <body>
   <header class="site-header">
