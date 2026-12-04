@@ -1496,7 +1496,7 @@
   const spLink = (s, cls, inner) => s.url
     ? '<a class="' + cls + '" href="' + esc(s.url) + '" target="_blank" rel="noopener sponsored">' + inner + '</a>'
     : '<span class="' + cls + '">' + inner + '</span>';
-  const spLogo = (s, cls) => spLink(s, 'sp-logo' + (s.dark ? ' dark' : '') + (cls ? ' ' + cls : ''), '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy">')
+  const spLogo = (s, cls) => spLink(s, 'sp-logo' + (s.dark ? ' dark' : '') + (s.fill ? ' fill' : '') + (cls ? ' ' + cls : ''), '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy">')
     .replace(/^<(a|span) /, (m) => (s.bg && /^#[0-9a-f]{3,8}$/i.test(s.bg) ? m + 'style="background:' + s.bg + ';border-color:' + s.bg + '" ' : m));
   function renderSponsorFrame() {
     // Strip under the header: naming rights partner on every page, "presented by" on Game day only.

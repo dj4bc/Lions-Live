@@ -92,11 +92,11 @@ window.LIONS_CONFIG = {
       jones: { name: 'Jones Radiology', logo: 'sponsors/jones-radiology.png', url: 'https://www.jonesradiology.com.au/' },
       raywhite: { name: 'Ray White Barossa Valley | Two Wells', logo: 'sponsors/ray-white.png', url: 'https://www.raywhite.com/office/twowells1.sa' },
       beyondbank: { name: 'Beyond Bank', logo: 'sponsors/beyond-bank.png', url: 'https://www.beyondbank.com.au/' },
-      // Club sponsors. bg = tile colour for logos on a dark background.
+      // Club sponsors. bg = tile colour for logos on a dark background; fill = let the logo use the whole tile.
       ministry: { name: 'Ministry of Beer', logo: 'sponsors/ministry-of-beer.png', url: 'https://ministryofbeer.com.au/' },
       bvr: { name: 'Barossa Vehicle Rental', logo: 'sponsors/barossa-vehicle-rental.png', url: 'https://www.barossavehiclerental.com.au/', bg: '#000' },
       lyndoch: { name: 'Lyndoch Hotel', logo: 'sponsors/lyndoch-hotel.png', url: 'https://lyndochhotel.com.au/', bg: '#000' },
-      vintagechef: { name: 'Vintage Chef Co', logo: 'sponsors/vintage-chef-co.png', url: 'https://www.vintagechefco.com.au/', bg: '#231f20' },
+      vintagechef: { name: 'Vintage Chef Co', logo: 'sponsors/vintage-chef-co-v2.png', url: 'https://www.vintagechefco.com.au/', bg: '#221f20', fill: true },
       steinborner: { name: 'Steinborner Mitsubishi', logo: 'sponsors/steinborner-mitsubishi.png', url: 'https://www.steinbornermitsubishi.com.au/' },
       empowering: { name: 'Empowering Horizons', logo: 'sponsors/empowering-horizons.png', url: 'https://empoweringhorizons.com.au/' },
       injuryhub: {
