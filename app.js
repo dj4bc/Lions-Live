@@ -1504,7 +1504,8 @@
     const nLabel = 'Naming rights partner' + (n.length > 1 ? 's' : '');
     const strip = document.getElementById('sponsor-strip'), p = sponsor(SP.presenting);
     const stripItem = (label, list, cls) => '<div class="sp-strip-item' + (cls ? ' ' + cls : '') + '"><span class="sp-strip-label">' + label + '</span><span class="sp-strip-logos">' + list.map((s) => spLogo(s)).join('') + '</span></div>';
-    if (strip && (p || n.length)) strip.innerHTML = '<div class="wrap">' + (n.length ? stripItem(nLabel, n, 'naming' + (n.length > 1 ? ' multi' : '')) : '') +
+    const nStrip = SP.namingInStrip !== false && n.length;
+    if (strip && (p || nStrip)) strip.innerHTML = '<div class="wrap">' + (nStrip ? stripItem(nLabel, n, 'naming' + (n.length > 1 ? ' multi' : '')) : '') +
       (p ? stripItem('Game day presented by', [p], 'presenting') : '') + '</div>';
     // Wall order: naming partners, the presenting sponsor (full width), major sponsors (two per row), then the rest.
     const majorKeys = [].concat(SP.major || []).filter((k) => !namingKeys.includes(k)), majors = majorKeys.map(sponsor).filter(Boolean);
