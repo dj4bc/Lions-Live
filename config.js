@@ -92,6 +92,13 @@ window.LIONS_CONFIG = {
       jones: { name: 'Jones Radiology', logo: 'sponsors/jones-radiology.png', url: 'https://www.jonesradiology.com.au/' },
       raywhite: { name: 'Ray White Barossa Valley | Two Wells', logo: 'sponsors/ray-white.png', url: 'https://www.raywhite.com/office/twowells1.sa' },
       beyondbank: { name: 'Beyond Bank', logo: 'sponsors/beyond-bank.png', url: 'https://www.beyondbank.com.au/' },
+      // Club sponsors. bg = tile colour for logos on a dark background.
+      ministry: { name: 'Ministry of Beer', logo: 'sponsors/ministry-of-beer.png', url: 'https://ministryofbeer.com.au/' },
+      bvr: { name: 'Barossa Vehicle Rental', logo: 'sponsors/barossa-vehicle-rental.png', url: 'https://www.barossavehiclerental.com.au/', bg: '#000' },
+      lyndoch: { name: 'Lyndoch Hotel', logo: 'sponsors/lyndoch-hotel.png', url: 'https://lyndochhotel.com.au/', bg: '#000' },
+      vintagechef: { name: 'Vintage Chef Co', logo: 'sponsors/vintage-chef-co.png', url: 'https://www.vintagechefco.com.au/', bg: '#231f20' },
+      steinborner: { name: 'Steinborner Mitsubishi', logo: 'sponsors/steinborner-mitsubishi.png', url: 'https://www.steinbornermitsubishi.com.au/' },
+      empowering: { name: 'Empowering Horizons', logo: 'sponsors/empowering-horizons.png', url: 'https://empoweringhorizons.com.au/' },
       injuryhub: {
         name: 'The Injury Hub', logo: 'sponsors/injury-hub.png', url: 'https://theinjuryhub.com.au/',
         blurb: 'Physio, rehab and classes in Willaston. Sprains, strains and niggles sorted.', cta: 'Book online'
@@ -100,7 +107,8 @@ window.LIONS_CONFIG = {
     naming: ['idathletic', 'walker'], // Naming Rights Partners: top of the sponsor wall, one full-width row each
     namingInStrip: false,           // true also shows them in the strip under the header on every page
     presenting: 'mazda',            // "Game day presented by" strip under the header (Game day page)
-    wall: [],                       // Club sponsors on the wall (3 per row). Adding the presenting sponsor ('mazda') shows it full width instead
+    // Club sponsors on the wall, 3 per row, in this order (dark logos kept apart). Adding the presenting sponsor ('mazda') shows it full width instead.
+    wall: ['bvr', 'ministry', 'lyndoch', 'steinborner', 'vintagechef', 'empowering'],
     major: ['injuryhub', 'jones', 'raywhite', 'beyondbank'], // Major sponsors: two per row on the wall, under the naming rights partners
     wallSlots: 6,                   // Club sponsors: 3 x 2 spots on the wall; wall sponsors fill them first, the rest say "Your logo here"
     feed: 'injuryhub',              // sponsor card between the days on the Game day page
