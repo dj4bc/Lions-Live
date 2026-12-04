@@ -18,8 +18,8 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.4; }
+html { -webkit-text-size-adjust: 100%; background: var(--blue); } /* iOS tints the top bar from the page edge colour */
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.4; }
 a { color: var(--blue); }
 a:hover { color: var(--navy); }
 button { font-family: inherit; }
