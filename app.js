@@ -1555,7 +1555,8 @@
     // Not at carnivals: the tracker's team list is the season's teams.
     if (!CFG.trackerBase || !CFG.trackerClub || !t.lions || (t.comp && t.comp.teamSet)) return '';
     const team = groupName(t) + ' ' + t.short;
-    const q = '?' + new URLSearchParams(Object.assign(v && g ? { opp: v.them.short || v.them.name || '', d: dayKey(g.start), m: String(g.id), r: g.round || '' } : {}, { back: location.href })).toString();
+    // tid + c (BasketballConnect team and competition) let the tracker list this team's played games, to record stats from video.
+    const q = '?' + new URLSearchParams(Object.assign(v && g ? { opp: v.them.short || v.them.name || '', d: dayKey(g.start), m: String(g.id), r: g.round || '' } : {}, t.comp ? { tid: String(t.id), c: String(t.comp.id) } : {}, { back: location.href })).toString();
     return '<a class="coach-btn" href="' + CFG.trackerBase.replace(/\/$/, '') + '/track/#/t/' + encodeURIComponent(CFG.trackerClub) + '/' + encodeURIComponent(team) + q + '" aria-label="Coach: team stat tracker">' + toolsIcon + 'Coach</a>';
   }
   function teamSponsor(t) {
